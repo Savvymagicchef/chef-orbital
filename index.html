@@ -968,5 +968,55 @@ document.addEventListener('visibilitychange', () => {
 });
 
 </script>
+  <!-- FLOATING CHART DRAWER PREVIEW -->
+<button id="toggleChartBtn" style="
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 9999;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #38bdf8;
+  border: 1px solid #38bdf8;
+  border-radius: 24px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+  cursor: pointer;
+">📈 View Chart</button>
+
+<div id="chartDrawer" style="
+  display: none;
+  position: fixed;
+  top: 60px;
+  left: 10px;
+  right: 10px;
+  bottom: 80px;
+  background: #0b1322;
+  border: 1px solid #38bdf8;
+  border-radius: 16px;
+  z-index: 9998;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+">
+  <!-- Interactive TradingView XRPUSD M15 Preview Widget -->
+  <iframe 
+    src="https://s.tradingview.com/widgetembed/?symbol=BINANCE:XRPUSDT&interval=15&theme=dark&style=1" 
+    style="width: 100%; height: 100%; border: none;">
+  </iframe>
+</div>
+
+<script>
+  const btn = document.getElementById('toggleChartBtn');
+  const drawer = document.getElementById('chartDrawer');
+  if (btn && drawer) {
+    btn.onclick = () => {
+      const isOpen = drawer.style.display === 'block';
+      drawer.style.display = isOpen ? 'none' : 'block';
+      btn.textContent = isOpen ? '📈 View Chart' : '✖ Close Chart';
+    };
+  }
+</script>
+
 </body>
 </html>
