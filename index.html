@@ -886,9 +886,92 @@ async function syncWithLiquidCharts() {
   }
 }
 
-// Polls Liquid Charts every 1.5 seconds automatically
+// ==========================================
+// CHEF ORBITAL TRADING FLOOR LIVE BRIDGE
+// ==========================================
+const FB_URL = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
+
+async function syncWithLiquidCharts() {
+  try {
+    const res = await fetch(FB_URL, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data) return;
+
+    // 1. Update the Header Mode to LIVE ON
+    const modeEl = document.querySelector(".orbital-mode");
+    if (modeEl) {
+      modeEl.textContent = data.botArmed ? "ARMED · LIVE ON" : "STANDBY · LIVE FEED";
+      modeEl.style.color = data.botArmed ? "#56deb6" : "#dfba84";
+    }
+
+    // 2. Put live XRP price and signal into your orbital readout:
+    const whyEl = document.querySelector("[data-orbit-why]");
+    if (whyEl && data.xrp) {
+      const price = Number(data.xrp).toFixed(4);
+      whyEl.textContent = `Liquid Charts Live: XRPUSD @ ${price} · Bot: ${data.botArmed ? "ARMED" : "STANDBY"}`;
+    }
+
+    // 3. Update the XRP desk label on your space floor:
+    const xrpLabel = document.querySelector("[data-orbit-label]");
+    if (xrpLabel && data.xrp) {
+      xrpLabel.textContent = `$${Number(data.xrp).toFixed(4)}`;
+    }
+
+    // 4. Update the Stage Title if a signal triggers:
+    const titleEl = document.querySelector("[data-orbit-title]");
+    if (titleEl && data.signal && data.signal !== "WAIT") {
+      titleEl.textContent = `${data.signal} SIGNAL ACTIVE`;
+      titleEl.style.color = data.signal === "BUY" ? "#56deb6" : "#f4a5b7";
+    }
+  } catch (err) {}
+}
+
+// ==========================================
+// CHEF ORBITAL TRADING FLOOR LIVE BRIDGE
+// ==========================================
+const FB_URL = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
+
+async function syncWithLiquidCharts() {
+  try {
+    const res = await fetch(FB_URL, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data) return;
+
+    // 1. Update the Header Mode to LIVE ON
+    const modeEl = document.querySelector(".orbital-mode");
+    if (modeEl) {
+      modeEl.textContent = data.botArmed ? "ARMED · LIVE ON" : "STANDBY · LIVE FEED";
+      modeEl.style.color = data.botArmed ? "#56deb6" : "#dfba84";
+    }
+
+    // 2. Put live XRP price and signal into your orbital readout:
+    const whyEl = document.querySelector("[data-orbit-why]");
+    if (whyEl && data.xrp) {
+      const price = Number(data.xrp).toFixed(4);
+      whyEl.textContent = `Liquid Charts Live: XRPUSD @ ${price} · Bot: ${data.botArmed ? "ARMED" : "STANDBY"}`;
+    }
+
+    // 3. Update the XRP desk label on your space floor:
+    const xrpLabel = document.querySelector("[data-orbit-label]");
+    if (xrpLabel && data.xrp) {
+      xrpLabel.textContent = `$${Number(data.xrp).toFixed(4)}`;
+    }
+
+    // 4. Update the Stage Title if a signal triggers:
+    const titleEl = document.querySelector("[data-orbit-title]");
+    if (titleEl && data.signal && data.signal !== "WAIT") {
+      titleEl.textContent = `${data.signal} SIGNAL ACTIVE`;
+      titleEl.style.color = data.signal === "BUY" ? "#56deb6" : "#f4a5b7";
+    }
+  } catch (err) {}
+}
+
 setInterval(syncWithLiquidCharts, 1500);
 syncWithLiquidCharts();
+
+
 
 </script>
 </body>
