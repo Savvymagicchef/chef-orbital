@@ -967,8 +967,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-</script>
-  <!-- FLOATING CHART DRAWER PREVIEW -->
+<!-- FLOATING MULTI-PAIR CHART DRAWER -->
 <button id="toggleChartBtn" style="
   position: fixed;
   bottom: 18px;
@@ -988,20 +987,29 @@ document.addEventListener('visibilitychange', () => {
 <div id="chartDrawer" style="
   display: none;
   position: fixed;
-  top: 60px;
-  left: 10px;
-  right: 10px;
-  bottom: 80px;
+  top: 50px;
+  left: 8px;
+  right: 8px;
+  bottom: 75px;
   background: #0b1322;
   border: 1px solid #38bdf8;
   border-radius: 16px;
   z-index: 9998;
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.85);
+  flex-direction: column;
 ">
-  <!-- Interactive TradingView XRPUSD M15 Preview Widget -->
+  <!-- PAIR SELECTOR TABS -->
+  <div style="display: flex; gap: 6px; padding: 8px; background: #070d18; border-bottom: 1px solid #1e293b;">
+    <button onclick="switchChart('COINBASE:XRPUSD')" style="flex: 1; padding: 6px; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; border-radius: 8px; font-weight: bold; font-size: 11px;">XRPUSD</button>
+    <button onclick="switchChart('COINBASE:DOGEUSD')" style="flex: 1; padding: 6px; background: #1e293b; color: #facc15; border: 1px solid #facc15; border-radius: 8px; font-weight: bold; font-size: 11px;">DOGEUSD</button>
+    <button onclick="switchChart('COINBASE:XLMUSD')" style="flex: 1; padding: 6px; background: #1e293b; color: #c084fc; border: 1px solid #c084fc; border-radius: 8px; font-weight: bold; font-size: 11px;">XLMUSD</button>
+  </div>
+
+  <!-- EMBEDDED LIVE CHART -->
   <iframe 
-    src="https://s.tradingview.com/widgetembed/?symbol=BINANCE:XRPUSDT&interval=15&theme=dark&style=1" 
+    id="tradingFrame"
+    src="https://s.tradingview.com/widgetembed/?symbol=COINBASE:XRPUSD&interval=15&theme=dark&style=1" 
     style="width: 100%; height: 100%; border: none;">
   </iframe>
 </div>
@@ -1009,14 +1017,23 @@ document.addEventListener('visibilitychange', () => {
 <script>
   const btn = document.getElementById('toggleChartBtn');
   const drawer = document.getElementById('chartDrawer');
+  
   if (btn && drawer) {
     btn.onclick = () => {
-      const isOpen = drawer.style.display === 'block';
-      drawer.style.display = isOpen ? 'none' : 'block';
+      const isOpen = drawer.style.display === 'flex';
+      drawer.style.display = isOpen ? 'none' : 'flex';
       btn.textContent = isOpen ? '📈 View Chart' : '✖ Close Chart';
     };
   }
+
+  function switchChart(pair) {
+    const frame = document.getElementById('tradingFrame');
+    if (frame) {
+      frame.src = `https://s.tradingview.com/widgetembed/?symbol=${pair}&interval=15&theme=dark&style=1`;
+    }
+  }
 </script>
+
 
 </body>
 </html>
