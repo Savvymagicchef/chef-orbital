@@ -852,6 +852,43 @@ header { gap: 8px; flex-wrap: wrap; }
   if (!context || !backgroundContext) { assetFailed(); return; }
   resize(); sync();
 })(window);
+// ==========================================
+// CONNECT TO LIQUID CHARTS VIA FIREBASE
+// ==========================================
+const FB_URL = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
+
+async function syncWithLiquidCharts() {
+  try {
+    const res = await fetch(FB_URL, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data) return;
+
+    // 1. Update prices if you have elements for them:
+    if (data.bid) {
+      const priceEl = document.getElementById("price") || document.getElementById("priceXRP");
+      if (priceEl) priceEl.textContent = Number(data.bid).toFixed(5);
+    }
+
+    // 2. Update Bot Armed status:
+    if (data.botArmed !== undefined) {
+      const botEl = document.getElementById("botStatus") || document.getElementById("crewStatus");
+      if (botEl) botEl.textContent = data.botArmed ? "ARMED · LIVE" : "DISARMED";
+    }
+
+    // 3. Trigger Buy/Sell alert if signal fires:
+    if (data.signal && data.signal !== "WAIT") {
+      console.log("SIGNAL RECEIVED FROM CHART:", data.signal, data.sym);
+      // Calls your custom alert or animation function here!
+    }
+  } catch (err) {
+    // Offline / waiting for tick
+  }
+}
+
+// Polls Liquid Charts every 1.5 seconds automatically
+setInterval(syncWithLiquidCharts, 1500);
+syncWithLiquidCharts();
 
 </script>
 </body>
