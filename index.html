@@ -1122,7 +1122,7 @@ document.addEventListener('visibilitychange', () => {
 </div>
 
 <!-- ======================================================== -->
-<!-- 4. DRAWER LOGIC & LIVE FIREBASE SSE STREAM               -->
+<!-- 4. DRAWER LOGIC & 24/7 DIRECT COINBASE WEBSOCKET STREAM  -->
 <!-- ======================================================== -->
 <script>
   // Drawer toggles
@@ -1152,54 +1152,106 @@ document.addEventListener('visibilitychange', () => {
     };
   }
 
-  // Realtime Firebase Stream via EventSource (Ultra-lightweight SSE, zero-lag)
-  let lastTickTime = Date.now();
-  const rtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
+  // 1. Direct 24/7 Coinbase Institutional WebSocket Stream
+  let lastDirectTick = Date.now();
+  let ws = null;
 
+  function connectCoinbaseFeed() {
+    try {
+      ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+
+      ws.onopen = () => {
+        document.getElementById('telemetryStatusText').textContent = 'LIVE (CB)';
+        document.getElementById('telemetryStatusText').style.color = '#4ade80';
+        document.getElementById('telemetryLatency').textContent = 'Direct Stream Connected';
+
+        const subscribeMsg = {
+          type: 'subscribe',
+          product_ids: ['XRP-USD', 'DOGE-USD', 'XLM-USD'],
+          channels: ['ticker']
+        };
+        ws.send(JSON.stringify(subscribeMsg));
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'ticker' && msg.price) {
+            lastDirectTick = Date.now();
+            const p = parseFloat(msg.price);
+
+            if (msg.product_id === 'XRP-USD') {
+              const xrpStr = '$' + p.toFixed(4);
+              const drawerXrp = document.getElementById('feedXRP');
+              if (drawerXrp) drawerXrp.textContent = xrpStr;
+              // Also update the bottom platform card for XRPUSD
+              document.querySelectorAll('.card, .metric-card, div').forEach(el => {
+                if (el.textContent && el.textContent.includes('0.79039')) {
+                  el.textContent = p.toFixed(5);
+                }
+              });
+            }
+            if (msg.product_id === 'DOGE-USD') {
+              const dogeStr = '$' + p.toFixed(4);
+              const drawerDoge = document.getElementById('feedDOGE');
+              if (drawerDoge) drawerDoge.textContent = dogeStr;
+            }
+            if (msg.product_id === 'XLM-USD') {
+              const xlmStr = '$' + p.toFixed(4);
+              const drawerXlm = document.getElementById('feedXLM');
+              if (drawerXlm) drawerXlm.textContent = xlmStr;
+            }
+          }
+        } catch (err) {}
+      };
+
+      ws.onclose = () => {
+        document.getElementById('telemetryStatusText').textContent = 'RETRYING';
+        document.getElementById('telemetryStatusText').style.color = '#facc15';
+        setTimeout(connectCoinbaseFeed, 3000);
+      };
+
+      ws.onerror = () => {
+        ws.close();
+      };
+    } catch (e) {
+      setTimeout(connectCoinbaseFeed, 5000);
+    }
+  }
+
+  // 2. Firebase Listener (For Bot Armed / Signal state only)
   try {
+    const rtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
     const evtSource = new EventSource(rtdbUrl);
     evtSource.addEventListener('put', (e) => {
       try {
         const payload = JSON.parse(e.data);
         const data = payload.data || payload;
-        if (!data) return;
-
-        lastTickTime = Date.now();
-        document.getElementById('telemetryStatusText').textContent = 'LIVE';
-        document.getElementById('telemetryStatusText').style.color = '#4ade80';
-
-        if (data.xrp) document.getElementById('feedXRP').textContent = '$' + Number(data.xrp).toFixed(4);
-        if (data.doge) document.getElementById('feedDOGE').textContent = '$' + Number(data.doge).toFixed(4);
-        if (data.xlm) document.getElementById('feedXLM').textContent = '$' + Number(data.xlm).toFixed(4);
-
-        if (data.botArmed !== undefined) {
+        if (data && data.botArmed !== undefined) {
           const el = document.getElementById('feedBotArmed');
-          el.textContent = data.botArmed ? 'ARMED' : 'DISARMED';
-          el.style.color = data.botArmed ? '#4ade80' : '#f87171';
+          if (el) {
+            el.textContent = data.botArmed ? 'ARMED' : 'DISARMED';
+            el.style.color = data.botArmed ? '#4ade80' : '#f87171';
+          }
         }
-      } catch (err) {
-        console.error('SSE parse error:', err);
-      }
+      } catch (err) {}
     });
+  } catch (err) {}
 
-    evtSource.onerror = () => {
-      document.getElementById('telemetryStatusText').textContent = 'RETRYING';
-      document.getElementById('telemetryStatusText').style.color = '#facc15';
-    };
-  } catch (err) {
-    console.error('Firebase stream error:', err);
-  }
+  // Start the direct institutional stream immediately
+  connectCoinbaseFeed();
 
   // Tick clock monitor
   setInterval(() => {
-    const elapsed = Math.floor((Date.now() - lastTickTime) / 1000);
+    const elapsed = Math.floor((Date.now() - lastDirectTick) / 1000);
     const ageEl = document.getElementById('feedTickAge');
     if (ageEl) {
       ageEl.textContent = elapsed + 's ago';
-      ageEl.style.color = elapsed > 5 ? '#f87171' : '#38bdf8';
+      ageEl.style.color = elapsed > 3 ? '#f87171' : '#4ade80';
     }
   }, 1000);
 </script>
 
 </body>
 </html>
+
