@@ -1629,16 +1629,20 @@ document.addEventListener('visibilitychange', () => {
     if (saved) processedTrades = new Set(JSON.parse(saved));
   } catch (e) {}
 
-  function markTradeProcessed(id) {
-    processedTrades.add(id);
-    if (processedTrades.size > 100) {
-      const oldest = Array.from(processedTrades).slice(0, processedTrades.size - 100);
-      oldest.forEach(k => processedTrades.delete(k));
-    }
+    function clearTradeCache() {
     try {
-      localStorage.setItem(PROCESSED_KEY, JSON.stringify(Array.from(processedTrades)));
-    } catch (e) {}
+      localStorage.removeItem('chef_processed_trades_v1');
+      processedTrades.clear();
+      const btn = document.getElementById('clearCacheBtn');
+      if (btn) {
+        btn.textContent = '✅ Cleared!';
+        setTimeout(() => { btn.textContent = '🧹 Reset'; }, 1500);
+      }
+    } catch (e) {
+      console.warn('Cache clear failed:', e);
+    }
   }
+
 
       // ========================================================
     // UNIFIED FIREBASE EVENT DISPATCHER (Handles '/' and '/lastTrade')
