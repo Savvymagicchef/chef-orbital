@@ -972,16 +972,16 @@ document.addEventListener('visibilitychange', () => {
 <!-- ======================================================== -->
 <!-- 1. iOS SAFARI ANTI-THROTTLING ENGINE & MANUAL TOGGLE     -->
 <!-- ======================================================== -->
-<div id="iosKeepAlivePixel" style="
+<!-- SCREEN FLASH OVERLAY -->
+<div id="deckAudioFlash" style="
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0.01;
+  top: 0; left: 0; right: 0; bottom: 0;
   pointer-events: none;
-  animation: iosPulse 1s infinite linear;
+  z-index: 100000;
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
 "></div>
+
 
 <style>
   @keyframes iosPulse {
@@ -1071,43 +1071,61 @@ document.addEventListener('visibilitychange', () => {
   // ========================================================
   let soundEnabled = true;
 
+    function triggerScreenFlash(outcome) {
+    const flashEl = document.getElementById('deckAudioFlash');
+    if (!flashEl) return;
+    flashEl.className = outcome === 'WIN' ? 'flash-green-screen' : 'flash-red-screen';
+    setTimeout(() => {
+      flashEl.className = '';
+    }, 450);
+  }
+
   function playTradeSound(type) {
+    // 1. Trigger the Visual Glow
+    triggerScreenFlash(type);
+
+    // 2. Play Audio
     if (!soundEnabled) return;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = audioKeepAlive || new AudioCtx();
-      if (ctx.state === 'suspended') ctx.resume();
+      if (!audioKeepAlive) {
+        audioKeepAlive = new AudioCtx();
+      }
+      if (audioKeepAlive.state === 'suspended') {
+        audioKeepAlive.resume();
+      }
 
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const osc = audioKeepAlive.createOscillator();
+      const gain = audioKeepAlive.createGain();
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(audioKeepAlive.destination);
 
-      const now = ctx.currentTime;
+      const now = audioKeepAlive.currentTime;
 
       if (type === 'WIN') {
         // Ascending cosmic chime (D5 -> A5)
         osc.type = 'sine';
         osc.frequency.setValueAtTime(587.33, now);
-        osc.frequency.exponentialRampToValueAtTime(880.00, now + 0.12);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.frequency.exponentialRampToValueAtTime(880.00, now + 0.14);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
         osc.start(now);
-        osc.stop(now + 0.36);
+        osc.stop(now + 0.42);
       } else if (type === 'LOSS') {
-        // Descending low defense buzz (A3 -> Db3)
+        // Descending defense buzz (A3 -> Db3)
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(220.00, now);
-        osc.frequency.linearRampToValueAtTime(138.59, now + 0.22);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.frequency.linearRampToValueAtTime(138.59, now + 0.25);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
         osc.start(now);
-        osc.stop(now + 0.26);
+        osc.stop(now + 0.32);
       }
     } catch (e) {
-      console.warn('Audio synth error:', e);
+      console.warn('Audio play error:', e);
     }
   }
+
 
   function toggleSoundFX() {
     soundEnabled = !soundEnabled;
