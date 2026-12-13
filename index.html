@@ -1616,24 +1616,122 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 
-  // Firebase Realtime Listener
+  // ========================================================
+  // JOURNAL TELEMETRY RECEIVER (type: "CLOSE", netPips)
+  // ========================================================
+  const PROCESSED_KEY = 'chef_processed_trades_v1';
+  let processedTrades = new Set();
+  try {
+    const saved = localStorage.getItem(PROCESSED_KEY);
+    if (saved) processedTrades = new Set(JSON.parse(saved));
+  } catch (e) {}
+
+  function markTradeProcessed(id) {
+    processedTrades.add(id);
+    if (processedTrades.size > 100) {
+      const oldest = Array.from(processedTrades).slice(0, processedTrades.size - 100);
+      oldest.forEach(k => processedTrades.delete(k));
+    }
+    try {
+      localStorage.setItem(PROCESSED_KEY, JSON.stringify(Array.from(processedTrades)));
+    } catch (e) {}
+  }
+
+  let isFirstLoad = true;
+
   try {
     const rtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
     const evtSource = new EventSource(rtdbUrl);
+
     evtSource.addEventListener('put', (e) => {
       try {
         const payload = JSON.parse(e.data);
         const data = payload.data || payload;
-        if (data && data.botArmed !== undefined) {
+        if (!data) return;
+
+        // 1. Maintain Bot Status
+        if (data.botArmed !== undefined) {
           const el = document.getElementById('feedBotArmed');
           if (el) {
             el.textContent = data.botArmed ? 'ARMED' : 'DISARMED';
             el.style.color = data.botArmed ? '#4ade80' : '#f87171';
           }
         }
-      } catch (err) {}
+
+        // 2. Consume Completed Journal Trade Record
+        if (data.lastTrade) {
+          const trade = data.lastTrade;
+
+          // Only trigger on completed close events
+          if (trade.type && trade.type !== 'CLOSE') return;
+
+          const tradeId = String(trade.id || `${trade.time}_${trade.symbol}_${trade.netPips}`);
+
+          // Deduplication Guard: Ignore if already processed
+          if (processedTrades.has(tradeId)) return;
+
+          // Boot Silence: record initial database record quietly
+          if (isFirstLoad) {
+            markTradeProcessed(tradeId);
+            isFirstLoad = false;
+            return;
+          }
+
+          markTradeProcessed(tradeId);
+
+          // Evaluate Win/Loss based on netPips
+          const netPips = Number(trade.netPips !== undefined ? trade.netPips : (trade.pips || 0));
+          const isWin = netPips >= 0;
+          const outcome = isWin ? 'WIN' : 'LOSS';
+
+          // Fire Screen Flash and Audio Chime
+          playTradeSound(outcome);
+
+          // Prepend to Mission Log DOM
+          const logList = document.getElementById('tradeLogList');
+          if (logList) {
+            const item = document.createElement('div');
+            item.className = `trade-item ${isWin ? 'win' : 'loss'}`;
+            const cleanSym = (trade.symbol || 'XRPUSD').replace('USD', '');
+            item.setAttribute('data-pair', cleanSym);
+            item.setAttribute('data-outcome', outcome);
+            item.setAttribute('onclick', `playTradeSound('${outcome}')`);
+
+            const sign = isWin ? '+' : '';
+            const pnlColor = isWin ? '#4ade80' : '#f87171';
+            const side = trade.side || 'BUY';
+            const modeBadge = trade.paper ? 'PAPER' : 'LIVE';
+
+            const entryStr = trade.entryPrice ? Number(trade.entryPrice).toFixed(4) : '';
+            const exitStr = trade.exitPrice ? Number(trade.exitPrice).toFixed(4) : '';
+            const pricePath = (entryStr && exitStr) ? `${entryStr} &rarr; ${exitStr} · ` : '';
+
+            item.innerHTML = `
+              <div>
+                <div style="font-weight: 700; color: #f1f5f9;">
+                  <span style="color: ${pnlColor};">${side}</span> ${trade.symbol || 'XRPUSD'} 
+                  <span style="font-size: 8px; color: #38bdf8; border: 1px solid #0284c7; padding: 1px 4px; border-radius: 4px; margin-left: 4px;">${modeBadge}</span>
+                </div>
+                <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">${pricePath}${trade.reason || 'Closed'}</div>
+              </div>
+              <div style="text-align: right;">
+                <div style="color: ${pnlColor}; font-weight: 800; font-size: 13px;">${sign}${netPips.toFixed(1)} pips</div>
+                <div style="font-size: 9px; color: #64748b;">${trade.reason || 'Filled'}</div>
+              </div>
+            `;
+            logList.prepend(item);
+          }
+        }
+      } catch (err) {
+        console.error('Firebase bridge error:', err);
+      }
     });
+
+    evtSource.onopen = () => {
+      setTimeout(() => { isFirstLoad = false; }, 2000);
+    };
   } catch (err) {}
+
 
   connectCoinbaseFeed();
 
