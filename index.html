@@ -1122,10 +1122,34 @@ document.addEventListener('visibilitychange', () => {
 </div>
 
 <!-- ======================================================== -->
-<!-- 4. DRAWER LOGIC & 24/7 DIRECT COINBASE WEBSOCKET STREAM  -->
+<!-- 4. DRAWER LOGIC, CARD FORMATTER & DIRECT COINBASE STREAM -->
 <!-- ======================================================== -->
+<style>
+  .flash-up {
+    color: #4ade80 !important;
+    text-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+    transition: all 0.25s ease;
+  }
+  .flash-down {
+    color: #f87171 !important;
+    text-shadow: 0 0 10px rgba(248, 113, 113, 0.6);
+    transition: all 0.25s ease;
+  }
+  .live-pill-badge {
+    background: rgba(74, 222, 128, 0.15) !important;
+    color: #4ade80 !important;
+    border: 1px solid rgba(74, 222, 128, 0.4) !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.5px !important;
+    padding: 2px 8px !important;
+    border-radius: 6px !important;
+    display: inline-block !important;
+  }
+</style>
+
 <script>
-  // Drawer toggles
+  // 1. Drawer toggles
   const chartBtn = document.getElementById('toggleChartBtn');
   const chartDrawer = document.getElementById('chartDrawer');
   if (chartBtn && chartDrawer) {
@@ -1152,7 +1176,55 @@ document.addEventListener('visibilitychange', () => {
     };
   }
 
-  // 1. Direct 24/7 Coinbase Institutional WebSocket Stream
+  // 2. Helper to find card elements by label and update them
+  const prevPrices = { 'XRP-USD': 0, 'DOGE-USD': 0, 'XLM-USD': 0 };
+
+  function updateDeckCard(symLabel, price, prodId) {
+    const allHeaders = Array.from(document.querySelectorAll('div, span, p, h2, h3, h4'));
+    const targetHeader = allHeaders.find(el => el.children.length === 0 && el.textContent.trim().toUpperCase() === symLabel);
+
+    if (targetHeader && targetHeader.parentElement) {
+      const card = targetHeader.parentElement;
+      const descendants = Array.from(card.querySelectorAll('*'));
+
+      // Find price display element (contains digits or dashes)
+      const priceEl = descendants.find(el => 
+        el !== targetHeader && 
+        el.children.length === 0 && 
+        (/[\d\.\—\-]/.test(el.textContent.trim()))
+      );
+
+      if (priceEl) {
+        const formatted = '$' + price.toFixed(4);
+        const oldPrice = prevPrices[prodId] || price;
+
+        priceEl.textContent = formatted;
+        priceEl.classList.remove('flash-up', 'flash-down');
+        void priceEl.offsetWidth; // Force reflow for animation restart
+
+        if (price > oldPrice) {
+          priceEl.classList.add('flash-up');
+        } else if (price < oldPrice) {
+          priceEl.classList.add('flash-down');
+        }
+
+        setTimeout(() => priceEl.classList.remove('flash-up', 'flash-down'), 400);
+      }
+
+      // Convert UNVERIFIED / STANDBY badge to LIVE
+      const badgeEl = descendants.find(el => 
+        ['UNVERIFIED', 'STANDBY', 'LIVE'].includes(el.textContent.trim().toUpperCase())
+      );
+      if (badgeEl) {
+        badgeEl.textContent = 'LIVE';
+        badgeEl.className = 'live-pill-badge';
+      }
+    }
+
+    prevPrices[prodId] = price;
+  }
+
+  // 3. Direct 24/7 Coinbase WebSocket Stream
   let lastDirectTick = Date.now();
   let ws = null;
 
@@ -1161,9 +1233,10 @@ document.addEventListener('visibilitychange', () => {
       ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
 
       ws.onopen = () => {
-        document.getElementById('telemetryStatusText').textContent = 'LIVE (CB)';
-        document.getElementById('telemetryStatusText').style.color = '#4ade80';
-        document.getElementById('telemetryLatency').textContent = 'Direct Stream Connected';
+        const stat = document.getElementById('telemetryStatusText');
+        if (stat) { stat.textContent = 'LIVE (CB)'; stat.style.color = '#4ade80'; }
+        const lat = document.getElementById('telemetryLatency');
+        if (lat) lat.textContent = 'Direct Stream Connected';
 
         const subscribeMsg = {
           type: 'subscribe',
@@ -1181,45 +1254,37 @@ document.addEventListener('visibilitychange', () => {
             const p = parseFloat(msg.price);
 
             if (msg.product_id === 'XRP-USD') {
-              const xrpStr = '$' + p.toFixed(4);
-              const drawerXrp = document.getElementById('feedXRP');
-              if (drawerXrp) drawerXrp.textContent = xrpStr;
-              // Also update the bottom platform card for XRPUSD
-              document.querySelectorAll('.card, .metric-card, div').forEach(el => {
-                if (el.textContent && el.textContent.includes('0.79039')) {
-                  el.textContent = p.toFixed(5);
-                }
-              });
+              const el = document.getElementById('feedXRP');
+              if (el) el.textContent = '$' + p.toFixed(4);
+              updateDeckCard('XRPUSD', p, 'XRP-USD');
             }
             if (msg.product_id === 'DOGE-USD') {
-              const dogeStr = '$' + p.toFixed(4);
-              const drawerDoge = document.getElementById('feedDOGE');
-              if (drawerDoge) drawerDoge.textContent = dogeStr;
+              const el = document.getElementById('feedDOGE');
+              if (el) el.textContent = '$' + p.toFixed(4);
+              updateDeckCard('DOGEUSD', p, 'DOGE-USD');
             }
             if (msg.product_id === 'XLM-USD') {
-              const xlmStr = '$' + p.toFixed(4);
-              const drawerXlm = document.getElementById('feedXLM');
-              if (drawerXlm) drawerXlm.textContent = xlmStr;
+              const el = document.getElementById('feedXLM');
+              if (el) el.textContent = '$' + p.toFixed(4);
+              updateDeckCard('XLMUSD', p, 'XLM-USD');
             }
           }
         } catch (err) {}
       };
 
       ws.onclose = () => {
-        document.getElementById('telemetryStatusText').textContent = 'RETRYING';
-        document.getElementById('telemetryStatusText').style.color = '#facc15';
+        const stat = document.getElementById('telemetryStatusText');
+        if (stat) { stat.textContent = 'RETRYING'; stat.style.color = '#facc15'; }
         setTimeout(connectCoinbaseFeed, 3000);
       };
 
-      ws.onerror = () => {
-        ws.close();
-      };
+      ws.onerror = () => ws.close();
     } catch (e) {
       setTimeout(connectCoinbaseFeed, 5000);
     }
   }
 
-  // 2. Firebase Listener (For Bot Armed / Signal state only)
+  // 4. Firebase Listener (For Bot Armed / Signal state)
   try {
     const rtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
     const evtSource = new EventSource(rtdbUrl);
@@ -1238,10 +1303,9 @@ document.addEventListener('visibilitychange', () => {
     });
   } catch (err) {}
 
-  // Start the direct institutional stream immediately
   connectCoinbaseFeed();
 
-  // Tick clock monitor
+  // 5. Tick clock monitor
   setInterval(() => {
     const elapsed = Math.floor((Date.now() - lastDirectTick) / 1000);
     const ageEl = document.getElementById('feedTickAge');
@@ -1254,4 +1318,5 @@ document.addEventListener('visibilitychange', () => {
 
 </body>
 </html>
+
 
