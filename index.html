@@ -970,7 +970,7 @@ document.addEventListener('visibilitychange', () => {
 </script>
   
 <!-- ======================================================== -->
-<!-- 1. iOS SAFARI ANTI-THROTTLING ENGINE (AUDIO & COMPOSITOR) -->
+<!-- 1. iOS SAFARI ANTI-THROTTLING ENGINE & MANUAL TOGGLE     -->
 <!-- ======================================================== -->
 <div id="iosKeepAlivePixel" style="
   position: fixed;
@@ -984,17 +984,40 @@ document.addEventListener('visibilitychange', () => {
 "></div>
 
 <style>
-@keyframes iosPulse {
-  0% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(1px, 0, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
+  @keyframes iosPulse {
+    0% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(1px, 0, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+  .flash-up {
+    color: #4ade80 !important;
+    text-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+    transition: all 0.25s ease;
+  }
+  .flash-down {
+    color: #f87171 !important;
+    text-shadow: 0 0 10px rgba(248, 113, 113, 0.6);
+    transition: all 0.25s ease;
+  }
+  .live-pill-badge {
+    background: rgba(74, 222, 128, 0.15) !important;
+    color: #4ade80 !important;
+    border: 1px solid rgba(74, 222, 128, 0.4) !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.5px !important;
+    padding: 2px 8px !important;
+    border-radius: 6px !important;
+    display: inline-block !important;
+  }
 </style>
 
 <script>
   let audioKeepAlive = null;
+  let keepAliveEnabled = true;
+
   function initAudioKeepAlive() {
-    if (audioKeepAlive) return;
+    if (audioKeepAlive || !keepAliveEnabled) return;
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       audioKeepAlive = new AudioContext();
@@ -1004,10 +1027,42 @@ document.addEventListener('visibilitychange', () => {
       source.loop = true;
       source.connect(audioKeepAlive.destination);
       source.start();
+      updateKeepAliveUI(true);
     } catch (e) {
       console.warn('Audio keepalive init deferred:', e);
     }
   }
+
+  function toggleKeepAlive() {
+    keepAliveEnabled = !keepAliveEnabled;
+    const pixel = document.getElementById('iosKeepAlivePixel');
+
+    if (keepAliveEnabled) {
+      if (pixel) pixel.style.animation = 'iosPulse 1s infinite linear';
+      if (audioKeepAlive && audioKeepAlive.state === 'suspended') {
+        audioKeepAlive.resume();
+      } else if (!audioKeepAlive) {
+        initAudioKeepAlive();
+      }
+      updateKeepAliveUI(true);
+    } else {
+      if (pixel) pixel.style.animation = 'none';
+      if (audioKeepAlive && audioKeepAlive.state === 'running') {
+        audioKeepAlive.suspend();
+      }
+      updateKeepAliveUI(false);
+    }
+  }
+
+  function updateKeepAliveUI(active) {
+    const btn = document.getElementById('keepAliveToggleBtn');
+    if (btn) {
+      btn.textContent = active ? '⚡ Keepalive: ON' : '💤 Keepalive: OFF';
+      btn.style.color = active ? '#4ade80' : '#94a3b8';
+      btn.style.borderColor = active ? '#4ade80' : '#475569';
+    }
+  }
+
   ['touchstart', 'click'].forEach(evt => {
     document.addEventListener(evt, initAudioKeepAlive, { once: true });
   });
@@ -1019,13 +1074,13 @@ document.addEventListener('visibilitychange', () => {
 <button id="toggleTelemetryBtn" style="
   position: fixed;
   bottom: 18px;
-  left: 18px;
+  left: 12px;
   z-index: 9999;
   background: linear-gradient(135deg, #1e293b, #0f172a);
   color: #4ade80;
   border: 1px solid #4ade80;
   border-radius: 24px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   font-size: 11px;
   font-weight: 700;
   box-shadow: 0 4px 14px rgba(74, 222, 128, 0.35);
@@ -1074,18 +1129,222 @@ document.addEventListener('visibilitychange', () => {
 </div>
 
 <!-- ======================================================== -->
-<!-- 3. RIGHT PILL: MULTI-PAIR COINBASE USD CHART DRAWER      -->
+<!-- 3. CENTER PILL & STYLED TRADE LOG DROP-UP MENU           -->
+<!-- ======================================================== -->
+<style>
+  .filter-chip {
+    background: #0f172a;
+    color: #94a3b8;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 3px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .filter-chip.active {
+    background: #1e293b;
+    color: #facc15;
+    border-color: #facc15;
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.3);
+  }
+  .trade-item {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 9px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: transform 0.15s ease;
+  }
+  .trade-item.win {
+    border-left: 3px solid #4ade80;
+  }
+  .trade-item.loss {
+    border-left: 3px solid #f87171;
+  }
+  .trade-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+  .trade-scroll::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 4px;
+  }
+</style>
+
+<button id="toggleTradeLogBtn" style="
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #facc15;
+  border: 1px solid #facc15;
+  border-radius: 24px;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.35);
+  cursor: pointer;
+">📋 Trade Log</button>
+
+<div id="tradeLogDrawer" style="
+  display: none;
+  position: fixed;
+  bottom: 68px;
+  left: 10px;
+  right: 10px;
+  max-height: 52vh;
+  background: rgba(8, 14, 24, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 18px;
+  z-index: 9998;
+  padding: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.95);
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  flex-direction: column;
+">
+  <!-- LOG HEADER WITH KEEPALIVE TOGGLE -->
+  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 10px;">
+    <div style="display: flex; align-items: center; gap: 6px;">
+      <span style="font-weight: 800; font-size: 13px; color: #facc15; letter-spacing: 0.5px;">📜 CHEF'S MISSION LOG</span>
+      <span id="logBadgeCount" style="background: rgba(250,204,21,0.15); color: #facc15; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 8px;">6 TRADES</span>
+    </div>
+    <button id="keepAliveToggleBtn" onclick="toggleKeepAlive()" style="
+      background: #0f172a;
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    ">⚡ Keepalive: ON</button>
+  </div>
+
+  <!-- SUMMARY STAT CARDS -->
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; text-align: center;">
+    <div style="background: #0f172a; padding: 6px 4px; border-radius: 8px; border: 1px solid #1e293b;">
+      <div style="font-size: 9px; color: #94a3b8; font-weight: 600;">SESSION P/L</div>
+      <div style="font-size: 13px; font-weight: 800; color: #4ade80; margin-top: 2px;">+$0.37</div>
+    </div>
+    <div style="background: #0f172a; padding: 6px 4px; border-radius: 8px; border: 1px solid #1e293b;">
+      <div style="font-size: 9px; color: #94a3b8; font-weight: 600;">WIN RATE</div>
+      <div style="font-size: 13px; font-weight: 800; color: #38bdf8; margin-top: 2px;">83.3%</div>
+    </div>
+    <div style="background: #0f172a; padding: 6px 4px; border-radius: 8px; border: 1px solid #1e293b;">
+      <div style="font-size: 9px; color: #94a3b8; font-weight: 600;">PROFIT FACTOR</div>
+      <div style="font-size: 13px; font-weight: 800; color: #facc15; margin-top: 2px;">3.85</div>
+    </div>
+  </div>
+
+  <!-- LIVE FILTER BUTTON ROW -->
+  <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #1e293b;">
+    <button class="filter-chip active" onclick="filterLogs('ALL', this)">ALL (6)</button>
+    <button class="filter-chip" onclick="filterLogs('XRP', this)">XRPUSD</button>
+    <button class="filter-chip" onclick="filterLogs('DOGE', this)">DOGEUSD</button>
+    <button class="filter-chip" onclick="filterLogs('XLM', this)">XLMUSD</button>
+    <button class="filter-chip" onclick="filterLogs('WIN', this)">🏆 WINS</button>
+    <button class="filter-chip" onclick="filterLogs('LOSS', this)">🛑 LOSSES</button>
+  </div>
+
+  <!-- SCROLLABLE LOG LIST -->
+  <div id="tradeLogList" class="trade-scroll" style="display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 28vh; padding-right: 2px;">
+    <!-- ITEM 1 -->
+    <div class="trade-item win" data-pair="XRP" data-outcome="WIN">
+      <div>
+        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> XRPUSD <span style="font-size: 9px; color: #64748b;">M15</span></div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.95230 &rarr; 0.95415 · Trail hit</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$0.37</div>
+        <div style="font-size: 9px; color: #64748b;">+18.5 pips</div>
+      </div>
+    </div>
+
+    <!-- ITEM 2 -->
+    <div class="trade-item loss" data-pair="XRP" data-outcome="LOSS">
+      <div>
+        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #f87171;">SELL</span> XRPUSD <span style="font-size: 9px; color: #64748b;">M5</span></div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.96100 &rarr; 0.96230 · Stop protected</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="color: #f87171; font-weight: 800; font-size: 13px;">-$0.13</div>
+        <div style="font-size: 9px; color: #64748b;">-13.0 pips</div>
+      </div>
+    </div>
+
+    <!-- ITEM 3 -->
+    <div class="trade-item win" data-pair="XRP" data-outcome="WIN">
+      <div>
+        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> XRPUSD <span style="font-size: 9px; color: #64748b;">M15</span></div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.94120 &rarr; 0.94800 · Retest Target</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$0.68</div>
+        <div style="font-size: 9px; color: #64748b;">+68.0 pips</div>
+      </div>
+    </div>
+
+    <!-- ITEM 4 -->
+    <div class="trade-item loss" data-pair="DOGE" data-outcome="LOSS">
+      <div>
+        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #f87171;">SELL</span> DOGEUSD <span style="font-size: 9px; color: #64748b;">M5</span></div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.14850 &rarr; 0.14920 · Breakout fail</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="color: #f87171; font-weight: 800; font-size: 13px;">-$0.42</div>
+        <div style="font-size: 9px; color: #64748b;">-7.0 pips</div>
+      </div>
+    </div>
+
+    <!-- ITEM 5 -->
+    <div class="trade-item win" data-pair="DOGE" data-outcome="WIN">
+      <div>
+        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> DOGEUSD <span style="font-size: 9px; color: #64748b;">M15</span></div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.14200 &rarr; 0.14650 · Swing target</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$1.24</div>
+        <div style="font-size: 9px; color: #64748b;">+45.0 pips</div>
+      </div>
+    </div>
+
+    <!-- ITEM 6 -->
+    <div class="trade-item win" data-pair="XLM" data-outcome="WIN">
+      <div>
+        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> XLMUSD <span style="font-size: 9px; color: #64748b;">H1</span></div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.22800 &rarr; 0.23450 · Trend expansion</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$0.85</div>
+        <div style="font-size: 9px; color: #64748b;">+65.0 pips</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ======================================================== -->
+<!-- 4. RIGHT PILL: MULTI-PAIR COINBASE USD CHART DRAWER      -->
 <!-- ======================================================== -->
 <button id="toggleChartBtn" style="
   position: fixed;
   bottom: 18px;
-  right: 18px;
+  right: 12px;
   z-index: 9999;
   background: linear-gradient(135deg, #1e293b, #0f172a);
   color: #38bdf8;
   border: 1px solid #38bdf8;
   border-radius: 24px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   font-size: 11px;
   font-weight: 700;
   box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
@@ -1122,34 +1381,10 @@ document.addEventListener('visibilitychange', () => {
 </div>
 
 <!-- ======================================================== -->
-<!-- 4. DRAWER LOGIC, CARD FORMATTER & DIRECT COINBASE STREAM -->
+<!-- 5. STREAM PIPELINE, DRAWER CONTROLLERS & LOG ENGINE      -->
 <!-- ======================================================== -->
-<style>
-  .flash-up {
-    color: #4ade80 !important;
-    text-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
-    transition: all 0.25s ease;
-  }
-  .flash-down {
-    color: #f87171 !important;
-    text-shadow: 0 0 10px rgba(248, 113, 113, 0.6);
-    transition: all 0.25s ease;
-  }
-  .live-pill-badge {
-    background: rgba(74, 222, 128, 0.15) !important;
-    color: #4ade80 !important;
-    border: 1px solid rgba(74, 222, 128, 0.4) !important;
-    font-size: 10px !important;
-    font-weight: 800 !important;
-    letter-spacing: 0.5px !important;
-    padding: 2px 8px !important;
-    border-radius: 6px !important;
-    display: inline-block !important;
-  }
-</style>
-
 <script>
-  // 1. Drawer toggles
+  // Drawer controllers
   const chartBtn = document.getElementById('toggleChartBtn');
   const chartDrawer = document.getElementById('chartDrawer');
   if (chartBtn && chartDrawer) {
@@ -1157,6 +1392,10 @@ document.addEventListener('visibilitychange', () => {
       const open = chartDrawer.style.display === 'flex';
       chartDrawer.style.display = open ? 'none' : 'flex';
       chartBtn.textContent = open ? '📈 View Chart' : '✖ Close Chart';
+      if (!open) {
+        if (telemDrawer) telemDrawer.style.display = 'none';
+        if (tradeDrawer) tradeDrawer.style.display = 'none';
+      }
     };
   }
 
@@ -1173,10 +1412,28 @@ document.addEventListener('visibilitychange', () => {
     telemBtn.onclick = () => {
       const open = telemDrawer.style.display === 'block';
       telemDrawer.style.display = open ? 'none' : 'block';
+      if (!open) {
+        if (chartDrawer) chartDrawer.style.display = 'none';
+        if (tradeDrawer) tradeDrawer.style.display = 'none';
+      }
     };
   }
 
-  // 2. Helper to find card elements by label and update them
+  const tradeBtn = document.getElementById('toggleTradeLogBtn');
+  const tradeDrawer = document.getElementById('tradeLogDrawer');
+  if (tradeBtn && tradeDrawer) {
+    tradeBtn.onclick = () => {
+      const open = tradeDrawer.style.display === 'block';
+      tradeDrawer.style.display = open ? 'none' : 'block';
+      tradeBtn.textContent = open ? '📋 Trade Log' : '✖ Close Log';
+      if (!open) {
+        if (chartDrawer) chartDrawer.style.display = 'none';
+        if (telemDrawer) telemDrawer.style.display = 'none';
+      }
+    };
+  }
+
+  // Card formatter helper
   const prevPrices = { 'XRP-USD': 0, 'DOGE-USD': 0, 'XLM-USD': 0 };
 
   function updateDeckCard(symLabel, price, prodId) {
@@ -1187,7 +1444,6 @@ document.addEventListener('visibilitychange', () => {
       const card = targetHeader.parentElement;
       const descendants = Array.from(card.querySelectorAll('*'));
 
-      // Find price display element (contains digits or dashes)
       const priceEl = descendants.find(el => 
         el !== targetHeader && 
         el.children.length === 0 && 
@@ -1200,7 +1456,7 @@ document.addEventListener('visibilitychange', () => {
 
         priceEl.textContent = formatted;
         priceEl.classList.remove('flash-up', 'flash-down');
-        void priceEl.offsetWidth; // Force reflow for animation restart
+        void priceEl.offsetWidth;
 
         if (price > oldPrice) {
           priceEl.classList.add('flash-up');
@@ -1211,7 +1467,6 @@ document.addEventListener('visibilitychange', () => {
         setTimeout(() => priceEl.classList.remove('flash-up', 'flash-down'), 400);
       }
 
-      // Convert UNVERIFIED / STANDBY badge to LIVE
       const badgeEl = descendants.find(el => 
         ['UNVERIFIED', 'STANDBY', 'LIVE'].includes(el.textContent.trim().toUpperCase())
       );
@@ -1223,8 +1478,33 @@ document.addEventListener('visibilitychange', () => {
 
     prevPrices[prodId] = price;
   }
+     // Trade Log Live Filtering Engine
+  function filterLogs(category, chip) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    if (chip) chip.classList.add('active');
 
-  // 3. Direct 24/7 Coinbase WebSocket Stream
+    const items = document.querySelectorAll('#tradeLogList .trade-item');
+    let visibleCount = 0;
+
+    items.forEach(item => {
+      const pair = item.getAttribute('data-pair');
+      const outcome = item.getAttribute('data-outcome');
+
+      let show = false;
+      if (category === 'ALL') show = true;
+      else if (category === 'WIN' && outcome === 'WIN') show = true;
+      else if (category === 'LOSS' && outcome === 'LOSS') show = true;
+      else if (category === pair) show = true;
+
+      item.style.display = show ? 'flex' : 'none';
+      if (show) visibleCount++;
+    });
+
+    const badge = document.getElementById('logBadgeCount');
+    if (badge) badge.textContent = `${visibleCount} SHOWN`;
+  }
+
+  // Direct Coinbase Stream
   let lastDirectTick = Date.now();
   let ws = null;
 
@@ -1284,7 +1564,7 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 
-  // 4. Firebase Listener (For Bot Armed / Signal state)
+  // Firebase Realtime Listener
   try {
     const rtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
     const evtSource = new EventSource(rtdbUrl);
@@ -1305,7 +1585,7 @@ document.addEventListener('visibilitychange', () => {
 
   connectCoinbaseFeed();
 
-  // 5. Tick clock monitor
+  // Tick clock monitor
   setInterval(() => {
     const elapsed = Math.floor((Date.now() - lastDirectTick) / 1000);
     const ageEl = document.getElementById('feedTickAge');
@@ -1318,5 +1598,6 @@ document.addEventListener('visibilitychange', () => {
 
 </body>
 </html>
+
 
 
