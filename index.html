@@ -1263,23 +1263,26 @@ document.addEventListener('visibilitychange', () => {
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
   flex-direction: column;
 ">
-  <!-- LOG HEADER WITH KEEPALIVE TOGGLE -->
-  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 10px;">
+  <!-- LOG HEADER WITH RESET CACHE, SFX & KEEPALIVE TOGGLES -->
+  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 8px;">
     <div style="display: flex; align-items: center; gap: 6px;">
-      <span style="font-weight: 800; font-size: 13px; color: #facc15; letter-spacing: 0.5px;">📜 CHEF'S MISSION LOG</span>
-      <span id="logBadgeCount" style="background: rgba(250,204,21,0.15); color: #facc15; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 8px;">6 TRADES</span>
+      <span style="font-weight: 800; font-size: 12px; color: #facc15; letter-spacing: 0.5px;">📜 MISSION LOG</span>
+      <span id="logBadgeCount" style="background: rgba(250,204,21,0.15); color: #facc15; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 6px;">6 TRADES</span>
     </div>
-    <button id="keepAliveToggleBtn" onclick="toggleKeepAlive()" style="
-      background: #0f172a;
-      border: 1px solid #4ade80;
-      color: #4ade80;
-      padding: 4px 10px;
-      border-radius: 14px;
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-    ">⚡ Keepalive: ON</button>
+    
+    <div style="display: flex; gap: 5px; align-items: center;">
+      <button id="clearCacheBtn" onclick="clearTradeCache()" style="
+        background: #0f172a; border: 1px solid #64748b; color: #94a3b8; padding: 3px 7px; border-radius: 12px; font-size: 9px; font-weight: 700; cursor: pointer;
+      ">🧹 Reset</button>
+      <button id="soundToggleBtn" onclick="toggleSoundFX()" style="
+        background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; padding: 3px 7px; border-radius: 12px; font-size: 9px; font-weight: 700; cursor: pointer;
+      ">🔊 SFX: ON</button>
+      <button id="keepAliveToggleBtn" onclick="toggleKeepAlive()" style="
+        background: #0f172a; border: 1px solid #4ade80; color: #4ade80; padding: 3px 7px; border-radius: 12px; font-size: 9px; font-weight: 700; cursor: pointer;
+      ">⚡ ON</button>
+    </div>
   </div>
+
 
   <!-- SUMMARY STAT CARDS -->
   <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; text-align: center;">
