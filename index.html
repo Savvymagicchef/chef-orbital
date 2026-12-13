@@ -1066,6 +1066,58 @@ document.addEventListener('visibilitychange', () => {
   ['touchstart', 'click'].forEach(evt => {
     document.addEventListener(evt, initAudioKeepAlive, { once: true });
   });
+    // ========================================================
+  // WEB AUDIO SYNTHESIZER: COSMIC WIN & DEFENSE LOSS CHIMES
+  // ========================================================
+  let soundEnabled = true;
+
+  function playTradeSound(type) {
+    if (!soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = audioKeepAlive || new AudioCtx();
+      if (ctx.state === 'suspended') ctx.resume();
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      const now = ctx.currentTime;
+
+      if (type === 'WIN') {
+        // Ascending cosmic chime (D5 -> A5)
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(880.00, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      } else if (type === 'LOSS') {
+        // Descending low defense buzz (A3 -> Db3)
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220.00, now);
+        osc.frequency.linearRampToValueAtTime(138.59, now + 0.22);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+    } catch (e) {
+      console.warn('Audio synth error:', e);
+    }
+  }
+
+  function toggleSoundFX() {
+    soundEnabled = !soundEnabled;
+    const btn = document.getElementById('soundToggleBtn');
+    if (btn) {
+      btn.textContent = soundEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+      btn.style.color = soundEnabled ? '#38bdf8' : '#64748b';
+    }
+  }
+
 </script>
 
 <!-- ======================================================== -->
