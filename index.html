@@ -1144,11 +1144,80 @@ document.addEventListener('visibilitychange', () => {
   }
 
 </script>
+<!-- ======================================================== -->
+<!-- UNIFIED THREE-PILL DOCK (CENTERED & BALANCED)            -->
+<!-- ======================================================== -->
+<div style="
+  position: fixed;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  z-index: 9999;
+  pointer-events: none;
+">
+  <!-- 1. LIVE FEED BUTTON -->
+  <button id="toggleTelemetryBtn" style="
+    pointer-events: auto;
+    flex: 1;
+    max-width: 120px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #4ade80;
+    border: 1px solid #4ade80;
+    border-radius: 20px;
+    padding: 8px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(74, 222, 128, 0.25);
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+  ">🔥 Live Feed</button>
+
+  <!-- 2. TRADE LOG BUTTON (CENTER) -->
+  <button id="toggleTradeLogBtn" style="
+    pointer-events: auto;
+    flex: 1;
+    max-width: 120px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #facc15;
+    border: 1px solid #facc15;
+    border-radius: 20px;
+    padding: 8px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(250, 204, 21, 0.25);
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+  ">📋 Trade Log</button>
+
+  <!-- 3. VIEW CHART BUTTON -->
+  <button id="toggleChartBtn" style="
+    pointer-events: auto;
+    flex: 1;
+    max-width: 120px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #38bdf8;
+    border: 1px solid #38bdf8;
+    border-radius: 20px;
+    padding: 8px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+  ">📈 View Chart</button>
+</div>
 
 <!-- ======================================================== -->
 <!-- 2. LEFT PILL: FIREBASE LIVE TELEMETRY MONITOR            -->
 <!-- ======================================================== -->
-<button id="toggleTelemetryBtn" style="
   position: fixed;
   bottom: 18px;
   left: 12px;
@@ -1252,7 +1321,6 @@ document.addEventListener('visibilitychange', () => {
   }
 </style>
 
-<button id="toggleTradeLogBtn" style="
   position: fixed;
   bottom: 18px;
   left: 50%;
@@ -1415,7 +1483,6 @@ document.addEventListener('visibilitychange', () => {
 <!-- ======================================================== -->
 <!-- 4. RIGHT PILL: MULTI-PAIR COINBASE USD CHART DRAWER      -->
 <!-- ======================================================== -->
-<button id="toggleChartBtn" style="
   position: fixed;
   bottom: 18px;
   right: 12px;
