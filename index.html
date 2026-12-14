@@ -318,7 +318,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V9_AUDIO_TIMING_03">
+<meta name="chef-build" content="CCC_V9_AUDIO_TIMING_04">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -459,7 +459,7 @@ header { gap: 8px; flex-wrap: wrap; }
 <script>
 (function (root) {
   'use strict';
-  const BUILD = 'CCC_V9_AUDIO_TIMING_03';
+  const BUILD = 'CCC_V9_AUDIO_TIMING_04';
   const startedAt = new Date().toISOString();
   const events = [];
   let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
@@ -515,6 +515,33 @@ header { gap: 8px; flex-wrap: wrap; }
   });
   root.addEventListener('pagehide', () => api.boundary('pagehide'));
   root.addEventListener('pageshow', () => api.boundary('pageshow'));
+  document.addEventListener('DOMContentLoaded', () => {
+    const title = document.getElementById('missionLogTimingSave');
+    if (!title) return;
+    let press = null;
+    const cancel = () => { press = null; };
+    title.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.isPrimary === false) return;
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
+    });
+    root.addEventListener('pointermove', e => {
+      if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) cancel();
+    });
+    root.addEventListener('pointerup', e => {
+      if (!press || e.pointerId !== press.id) return;
+      const held = performance.now() - press.at;
+      const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      cancel();
+      if (held >= 700 && moved <= 12 && !document.hidden) api.download();
+    });
+    root.addEventListener('pointercancel', cancel);
+    root.addEventListener('pagehide', cancel);
+    document.addEventListener('visibilitychange', cancel);
+    title.addEventListener('contextmenu', e => e.preventDefault());
+    title.addEventListener('keydown', e => {
+      if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); api.download(); }
+    });
+  });
   event('MEASUREMENT_STARTED', { build: BUILD });
 })(window);
 
@@ -1428,7 +1455,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   <!-- LOG HEADER WITH RESET CACHE, SFX & KEEPALIVE TOGGLES -->
   <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 8px;">
     <div style="display: flex; align-items: center; gap: 6px;">
-      <span style="font-weight: 800; font-size: 12px; color: #facc15; letter-spacing: 0.5px;">📜 MISSION LOG</span>
+      <span id="missionLogTimingSave" role="button" tabindex="0" aria-label="Save timing log" title="Hold for one second to save the timing log" style="font-weight: 800; font-size: 12px; color: #facc15; letter-spacing: 0.5px; -webkit-touch-callout:none;">📜 MISSION LOG</span>
       <span id="logBadgeCount" style="background: rgba(250,204,21,0.15); color: #facc15; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 6px;">6 TRADES</span>
     </div>
     
