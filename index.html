@@ -318,7 +318,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V9_AUDIO_TIMING_04">
+<meta name="chef-build" content="CCC_V10_SAFE_AREA_01">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -374,6 +374,51 @@ header { gap: 8px; flex-wrap: wrap; }
   .coin-tab { padding-top: 6px; padding-bottom: 6px; }
 }
 
+</style>
+<style id="ccc-overlay-safe-area">
+/* Keep overlays below the iPhone status area in Safari and Home Screen mode. */
+:root {
+  --ccc-safe-top: env(safe-area-inset-top, 0px);
+  --ccc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ccc-safe-left: env(safe-area-inset-left, 0px);
+  --ccc-safe-right: env(safe-area-inset-right, 0px);
+}
+#chartDrawer, #telemetryDrawer {
+  top: calc(var(--ccc-safe-top) + 50px) !important;
+  left: calc(var(--ccc-safe-left) + 8px) !important;
+  right: calc(var(--ccc-safe-right) + 8px) !important;
+  bottom: calc(var(--ccc-safe-bottom) + 75px) !important;
+  max-height: calc(100dvh - var(--ccc-safe-top) - var(--ccc-safe-bottom) - 125px);
+  background: #0b1322 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  isolation: isolate;
+}
+#chartDrawer > div:first-child {
+  flex: 0 0 auto;
+  background: #070d18 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#tradingFrame {
+  display: block;
+  flex: 1 1 0%;
+  height: 0 !important;
+  min-height: 0;
+  width: 100%;
+}
+#telemetryDrawer {
+  bottom: auto !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#cccActionDock {
+  bottom: max(14px, calc(var(--ccc-safe-bottom) + 10px)) !important;
+  padding-left: calc(var(--ccc-safe-left) + 10px) !important;
+  padding-right: calc(var(--ccc-safe-right) + 10px) !important;
+}
 </style>
 </head>
 <body>
@@ -459,7 +504,7 @@ header { gap: 8px; flex-wrap: wrap; }
 <script>
 (function (root) {
   'use strict';
-  const BUILD = 'CCC_V9_AUDIO_TIMING_04';
+  const BUILD = 'CCC_V10_SAFE_AREA_01';
   const startedAt = new Date().toISOString();
   const events = [];
   let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
@@ -1243,7 +1288,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 <!-- ======================================================== -->
 <!-- UNIFIED THREE-PILL DOCK (CENTERED & BALANCED)            -->
 <!-- ======================================================== -->
-<div style="
+<div id="cccActionDock" style="
   position: fixed;
   bottom: 14px;
   left: 0;
