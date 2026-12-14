@@ -318,7 +318,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V8_SKY60_TELEMETRY">
+<meta name="chef-build" content="CCC_V9_AUDIO_TIMING_03">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -456,6 +456,69 @@ header { gap: 8px; flex-wrap: wrap; }
   </div>
 </div>
 
+<script>
+(function (root) {
+  'use strict';
+  const BUILD = 'CCC_V9_AUDIO_TIMING_03';
+  const startedAt = new Date().toISOString();
+  const events = [];
+  let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
+  let previous = null, intervalTotalMs = 0, intervals = 0, lastRender = -Infinity;
+  let audio = { keepaliveRequested: true, keepaliveState: 'not-started', sfxEnabled: true, sfxState: 'not-started' };
+  function event(type, detail) {
+    events.push({ at: new Date().toISOString(), type, ...detail });
+    if (events.length > 120) events.shift();
+  }
+  function snapshot() {
+    return { schema: 'CHEF_DECK_TIMING_V1', build: BUILD, startedAt,
+      capturedAt: new Date().toISOString(), visibility: document.visibilityState,
+      audio: { ...audio }, animation: { frames, paints, delayedFrames,
+        delayThresholdMs: 100, maxFrameGapMs: Math.round(maxFrameGapMs * 10) / 10,
+        meanRafFps: intervalTotalMs > 0 ? Math.round(intervals * 10000 / intervalTotalMs) / 10 : null,
+        paintLimitFps: 30 }, events: events.map(row => ({ ...row })) };
+  }
+  function render() {} // Background-only: intentionally renders no interface.
+  const api = {
+    frame(now, painted) {
+      if (document.hidden || !Number.isFinite(now)) { previous = null; return; }
+      frames++; if (painted) paints++;
+      if (previous !== null) {
+        const gap = now - previous;
+        if (gap >= 0) {
+          intervals++; intervalTotalMs += gap; maxFrameGapMs = Math.max(maxFrameGapMs, gap);
+          if (gap > 100) { delayedFrames++; event('FRAME_DELAY', { gapMs: Math.round(gap * 10) / 10, ...audio }); }
+        }
+      }
+      previous = now;
+      if (now - lastRender >= 2000) { lastRender = now; render(); }
+    },
+    boundary(reason) { previous = null; event('ANIMATION_BOUNDARY', { reason }); },
+    audio(next) { audio = { ...audio, ...next }; event('AUDIO_STATE', { ...audio }); render(); },
+    snapshot, render,
+    reset() {
+      frames = paints = delayedFrames = maxFrameGapMs = intervalTotalMs = intervals = 0;
+      previous = null; events.length = 0;
+      event('MEASUREMENT_RESET', { ...audio, visibility: document.visibilityState }); render();
+    },
+    download() {
+      render();
+      const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'CHEF-deck-timing-' + Date.now() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      root.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+  };
+  root.CCCDeckDiagnostics = api;
+  document.addEventListener('visibilitychange', () => {
+    previous = null; event('VISIBILITY', { state: document.visibilityState }); render();
+  });
+  root.addEventListener('pagehide', () => api.boundary('pagehide'));
+  root.addEventListener('pageshow', () => api.boundary('pageshow'));
+  event('MEASUREMENT_STARTED', { build: BUILD });
+})(window);
+
+</script>
 <script>
 (function (root) {
   'use strict';
@@ -784,11 +847,14 @@ header { gap: 8px; flex-wrap: wrap; }
     if (!running()) { previous = null; return; }
     if (previous !== null) E.advance(book, Math.min(Math.max(0, now - previous), 100), onFlight);
     previous = now;
-    if (paintedAt === null || now - paintedAt >= 1000 / 30) { paint(); paintedAt = now; }
+    const painted = paintedAt === null || now - paintedAt >= 1000 / 30;
+    if (painted) { paint(); paintedAt = now; }
+    root.CCCDeckDiagnostics?.frame(now, painted);
     request = root.requestAnimationFrame(tick);
   }
   function sync() {
     root.cancelAnimationFrame(request); request = 0; previous = null; paintedAt = null;
+    root.CCCDeckDiagnostics?.boundary('animation-sync');
     stage.classList.toggle('scene-paused', !running());
     if (running()) request = root.requestAnimationFrame(tick);
   }
@@ -1013,135 +1079,138 @@ document.addEventListener('visibilitychange', () => {
 </style>
 
 <script>
-  let audioKeepAlive = null;
-  let keepAliveEnabled = true;
+// Independent audio contexts: chimes never resume the keepalive context.
+let audioKeepAlive = null;
+let keepAliveSource = null;
+let keepAliveEnabled = true;
+let soundEnabled = true;
+let chimeAudio = null;
+let keepAliveError = null;
+const activeChimes = new Set();
 
-  function initAudioKeepAlive() {
-    if (audioKeepAlive || !keepAliveEnabled) return;
-    try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      audioKeepAlive = new AudioContext();
-      const buffer = audioKeepAlive.createBuffer(1, audioKeepAlive.sampleRate, audioKeepAlive.sampleRate);
+function reportDeckAudio() {
+  const state = audioKeepAlive ? audioKeepAlive.state : 'not-started';
+  const label = !keepAliveEnabled ? 'OFF' : keepAliveError || state.toUpperCase();
+  const btn = document.getElementById('keepAliveToggleBtn');
+  if (btn) {
+    btn.textContent = '⚡ ' + (!keepAliveEnabled ? 'Off' : keepAliveError ? 'Blocked' : state === 'running' ? 'On' : state === 'not-started' ? 'Ready' : 'Paused');
+    btn.setAttribute('aria-pressed', String(keepAliveEnabled));
+    btn.style.color = keepAliveEnabled && state === 'running' && !keepAliveError ? '#4ade80' : '#94a3b8';
+    btn.title = 'Keepalive: ' + label + '. Silent audio experiment; does not guarantee iPhone background activity.';
+    btn.setAttribute('aria-label', 'Audio keepalive: ' + label);
+  }
+  const sfx = document.getElementById('soundToggleBtn');
+  if (sfx) {
+    sfx.textContent = soundEnabled ? '🔊' : '🔇';
+    sfx.title = soundEnabled ? 'Sound effects on' : 'Sound effects off';
+    sfx.setAttribute('aria-label', sfx.title);
+    sfx.setAttribute('aria-pressed', String(soundEnabled));
+    sfx.style.color = soundEnabled ? '#38bdf8' : '#64748b';
+  }
+  window.CCCDeckDiagnostics?.audio({ keepaliveRequested: keepAliveEnabled,
+    keepaliveState: state, keepaliveError: keepAliveError, sfxEnabled: soundEnabled,
+    sfxState: chimeAudio ? chimeAudio.state : 'not-started' });
+}
+
+function stopKeepAliveSource() {
+  if (!keepAliveSource) return;
+  try { keepAliveSource.stop(); } catch (_) {}
+  keepAliveSource.disconnect(); keepAliveSource = null;
+}
+
+async function initAudioKeepAlive() {
+  if (!keepAliveEnabled) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) throw new Error('Audio unavailable');
+    if (!audioKeepAlive || audioKeepAlive.state === 'closed') {
+      audioKeepAlive = new Audio();
+      audioKeepAlive.onstatechange = reportDeckAudio;
+    }
+    if (!keepAliveSource) {
       const source = audioKeepAlive.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(audioKeepAlive.destination);
-      source.start();
-      updateKeepAliveUI(true);
-    } catch (e) {
-      console.warn('Audio keepalive init deferred:', e);
+      source.buffer = audioKeepAlive.createBuffer(1, audioKeepAlive.sampleRate, audioKeepAlive.sampleRate);
+      source.loop = true; source.connect(audioKeepAlive.destination); source.start();
+      keepAliveSource = source;
     }
+    keepAliveError = null;
+    await audioKeepAlive.resume();
+    // An OFF tap can occur while resume is pending.
+    if (!keepAliveEnabled) { stopKeepAliveSource(); await audioKeepAlive.suspend(); }
+  } catch (_) {
+    keepAliveError = 'BLOCKED';
+    stopKeepAliveSource();
   }
+  reportDeckAudio();
+}
 
-  function toggleKeepAlive() {
-    keepAliveEnabled = !keepAliveEnabled;
-    const pixel = document.getElementById('iosKeepAlivePixel');
+async function toggleKeepAlive() {
+  keepAliveEnabled = !keepAliveEnabled;
+  keepAliveError = null;
+  if (keepAliveEnabled) return initAudioKeepAlive();
+  stopKeepAliveSource();
+  reportDeckAudio();
+  try { if (audioKeepAlive && audioKeepAlive.state !== 'closed') await audioKeepAlive.suspend(); }
+  catch (_) { keepAliveError = 'SUSPEND_FAILED'; }
+  // A newer ON tap wins over this asynchronous OFF operation.
+  if (keepAliveEnabled) return initAudioKeepAlive();
+  reportDeckAudio();
+}
 
-    if (keepAliveEnabled) {
-      if (pixel) pixel.style.animation = 'iosPulse 1s infinite linear';
-      if (audioKeepAlive && audioKeepAlive.state === 'suspended') {
-        audioKeepAlive.resume();
-      } else if (!audioKeepAlive) {
-        initAudioKeepAlive();
-      }
-      updateKeepAliveUI(true);
-    } else {
-      if (pixel) pixel.style.animation = 'none';
-      if (audioKeepAlive && audioKeepAlive.state === 'running') {
-        audioKeepAlive.suspend();
-      }
-      updateKeepAliveUI(false);
+function triggerScreenFlash(outcome) {
+  const flash = document.getElementById('deckAudioFlash');
+  if (!flash) return;
+  flash.className = outcome === 'WIN' ? 'flash-green-screen' : 'flash-red-screen';
+  setTimeout(() => { flash.className = ''; }, 450);
+}
+
+async function playTradeSound(type) {
+  triggerScreenFlash(type);
+  if (!soundEnabled || !['WIN', 'LOSS'].includes(type)) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    if (!chimeAudio || chimeAudio.state === 'closed') {
+      chimeAudio = new Audio();
+      chimeAudio.onstatechange = reportDeckAudio;
     }
+    await chimeAudio.resume();
+    if (!soundEnabled) { if (!activeChimes.size) await chimeAudio.suspend(); return; }
+    const osc = chimeAudio.createOscillator(), gain = chimeAudio.createGain();
+    const now = chimeAudio.currentTime, win = type === 'WIN';
+    activeChimes.add(osc);
+    osc.connect(gain); gain.connect(chimeAudio.destination);
+    osc.type = win ? 'sine' : 'sawtooth';
+    osc.frequency.setValueAtTime(win ? 587.33 : 220, now);
+    osc.frequency.exponentialRampToValueAtTime(win ? 880 : 90, now + (win ? .14 : .32));
+    gain.gain.setValueAtTime(win ? .3 : .28, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + (win ? .4 : .38));
+    osc.onended = () => {
+      activeChimes.delete(osc); osc.disconnect(); gain.disconnect();
+      if (!activeChimes.size) chimeAudio.suspend().catch(() => {}).finally(reportDeckAudio);
+    };
+    osc.start(now); osc.stop(now + (win ? .42 : .4));
+    reportDeckAudio();
+  } catch (_) { reportDeckAudio(); }
+}
+
+function toggleSoundFX() {
+  soundEnabled = !soundEnabled;
+  if (!soundEnabled) {
+    for (const osc of activeChimes) { try { osc.stop(); } catch (_) {} }
+    if (chimeAudio) chimeAudio.suspend().catch(() => {}).finally(reportDeckAudio);
   }
+  reportDeckAudio();
+}
 
-  function updateKeepAliveUI(active) {
-    const btn = document.getElementById('keepAliveToggleBtn');
-    if (btn) {
-      btn.textContent = active ? '⚡ Keepalive: ON' : '💤 Keepalive: OFF';
-      btn.style.color = active ? '#4ade80' : '#94a3b8';
-      btn.style.borderColor = active ? '#4ade80' : '#475569';
-    }
-  }
-
-  ['touchstart', 'click'].forEach(evt => {
-    document.addEventListener(evt, initAudioKeepAlive, { once: true });
-  });
-    // ========================================================
-  // WEB AUDIO SYNTHESIZER: COSMIC WIN & DEFENSE LOSS CHIMES
-  // ========================================================
-  let soundEnabled = true;
-
-    function triggerScreenFlash(outcome) {
-    const flashEl = document.getElementById('deckAudioFlash');
-    if (!flashEl) return;
-    flashEl.className = outcome === 'WIN' ? 'flash-green-screen' : 'flash-red-screen';
-    setTimeout(() => {
-      flashEl.className = '';
-    }, 450);
-  }
-
-  function playTradeSound(type) {
-    // 1. Screen Radial Glow (Green on Win, Red on Loss)
-    triggerScreenFlash(type);
-
-    // 2. Web Audio Synthesizer
-    if (!soundEnabled) return;
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!audioKeepAlive) {
-        audioKeepAlive = new AudioCtx();
-      }
-      if (audioKeepAlive.state === 'suspended') {
-        audioKeepAlive.resume();
-      }
-
-      const now = audioKeepAlive.currentTime;
-
-      if (type === 'WIN') {
-        // Cosmic Win Chime (Ascending D5 -> A5)
-        const osc = audioKeepAlive.createOscillator();
-        const gain = audioKeepAlive.createGain();
-        osc.connect(gain);
-        gain.connect(audioKeepAlive.destination);
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, now);
-        osc.frequency.exponentialRampToValueAtTime(880.00, now + 0.14);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now);
-        osc.stop(now + 0.42);
-
-      } else if (type === 'LOSS') {
-        // OPTION 1 DEFAULT: Deep Sub Warp Power-Down (220 Hz -> 90 Hz)
-        const osc = audioKeepAlive.createOscillator();
-        const gain = audioKeepAlive.createGain();
-        osc.connect(gain);
-        gain.connect(audioKeepAlive.destination);
-
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220.00, now);
-        osc.frequency.exponentialRampToValueAtTime(90.00, now + 0.32);
-        gain.gain.setValueAtTime(0.28, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-        osc.start(now);
-        osc.stop(now + 0.40);
-      }
-    } catch (e) {
-      console.warn('Audio play error:', e);
-    }
-  }
-
-
-
-  function toggleSoundFX() {
-    soundEnabled = !soundEnabled;
-    const btn = document.getElementById('soundToggleBtn');
-    if (btn) {
-      btn.textContent = soundEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
-      btn.style.color = soundEnabled ? '#38bdf8' : '#64748b';
-    }
-  }
+['touchstart', 'click'].forEach(type => {
+  document.addEventListener(type, event => {
+    // Do not let the first gesture on the OFF button restart the channel.
+    if (event.target?.closest?.('#keepAliveToggleBtn')) return;
+    initAudioKeepAlive();
+  }, { once: true });
+});
+document.addEventListener('DOMContentLoaded', reportDeckAudio);
 
 </script>
 <!-- ======================================================== -->
@@ -1372,7 +1441,7 @@ document.addEventListener('visibilitychange', () => {
       ">🔊 SFX: ON</button>
       <button id="keepAliveToggleBtn" onclick="toggleKeepAlive()" style="
         background: #0f172a; border: 1px solid #4ade80; color: #4ade80; padding: 3px 7px; border-radius: 12px; font-size: 9px; font-weight: 700; cursor: pointer;
-      ">⚡ ON</button>
+      ">⚡ Ready</button>
     </div>
   </div>
 
