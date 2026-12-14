@@ -1645,7 +1645,7 @@ document.addEventListener('visibilitychange', () => {
   }
 
   // ========================================================
-  // JOURNAL TELEMETRY RECEIVER & DEDUPLICATION GATE
+  // DURABLE COLLECTION RECEIVER (/trades) WITH RECONNECT CATCH-UP
   // ========================================================
   const PROCESSED_KEY = 'chef_processed_trades_v1';
   let processedTrades = new Set();
@@ -1656,8 +1656,8 @@ document.addEventListener('visibilitychange', () => {
 
   function markTradeProcessed(id) {
     processedTrades.add(id);
-    if (processedTrades.size > 100) {
-      const oldest = Array.from(processedTrades).slice(0, processedTrades.size - 100);
+    if (processedTrades.size > 200) {
+      const oldest = Array.from(processedTrades).slice(0, processedTrades.size - 200);
       oldest.forEach(k => processedTrades.delete(k));
     }
     try {
@@ -1679,117 +1679,100 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 
-  let isFirstLoad = true;
-  let evtSource = null;
+  function renderTradeToLog(trade, playAudio = false) {
+    const logList = document.getElementById('tradeLogList');
+    if (!logList) return;
 
-  function handleFirebasePayload(e) {
+    const netPips = Number(trade.netPips !== undefined ? trade.netPips : (trade.pips || 0));
+    const isWin = netPips >= 0;
+    const outcome = isWin ? 'WIN' : 'LOSS';
+
+    if (playAudio && typeof playTradeSound === 'function') {
+      playTradeSound(outcome);
+    }
+
+    const item = document.createElement('div');
+    item.className = `trade-item ${isWin ? 'win' : 'loss'}`;
+    const cleanSym = (trade.symbol || 'XRPUSD').replace('USD', '');
+    item.setAttribute('data-pair', cleanSym);
+    item.setAttribute('data-outcome', outcome);
+    item.setAttribute('onclick', `playTradeSound('${outcome}')`);
+
+    const sign = isWin ? '+' : '';
+    const pnlColor = isWin ? '#4ade80' : '#f87171';
+    const side = trade.side || 'BUY';
+    const modeBadge = trade.paper ? 'PAPER' : 'LIVE';
+
+    const entryStr = trade.entryPrice ? Number(trade.entryPrice).toFixed(4) : '';
+    const exitStr = trade.exitPrice ? Number(trade.exitPrice).toFixed(4) : '';
+    const pricePath = (entryStr && exitStr) ? `${entryStr} &rarr; ${exitStr} · ` : '';
+
+    item.innerHTML = `
+      <div>
+        <div style="font-weight: 700; color: #f1f5f9;">
+          <span style="color: ${pnlColor};">${side}</span> ${trade.symbol || 'XRPUSD'} 
+          <span style="font-size: 8px; color: #38bdf8; border: 1px solid #0284c7; padding: 1px 4px; border-radius: 4px; margin-left: 4px;">${modeBadge}</span>
+        </div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">${pricePath}${trade.reason || 'Closed'}</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="color: ${pnlColor}; font-weight: 800; font-size: 13px;">${sign}${netPips.toFixed(1)} pips</div>
+        <div style="font-size: 9px; color: #64748b;">${trade.reason || 'Filled'}</div>
+      </div>
+    `;
+    logList.prepend(item);
+  }
+
+  let isFirstLoad = true;
+
+  function handleDurableTradesPayload(e) {
     try {
       const payload = JSON.parse(e.data);
       const path = payload.path || '/';
       const raw = payload.data !== undefined ? payload.data : payload;
       if (!raw) return;
 
-      // 1. Maintain Bot Arm Status
-      const botStatus = raw.botArmed !== undefined ? raw.botArmed : (raw.telemetry && raw.telemetry.botArmed);
-      if (botStatus !== undefined) {
-        const el = document.getElementById('feedBotArmed');
-        if (el) {
-          el.textContent = botStatus ? 'ARMED' : 'DISARMED';
-          el.style.color = botStatus ? '#4ade80' : '#f87171';
-        }
-      }
+      // Case A: Initial collection dump or multi-record sync
+      if (path === '/' && typeof raw === 'object') {
+        const trades = Object.values(raw).filter(t => t && t.type === 'CLOSE');
+        trades.sort((a, b) => (a.time || 0) - (b.time || 0));
 
-      // 2. Extract trade from any path (/lastTrade, root, or nested)
-      let trade = null;
-      if (path === '/lastTrade' || path.startsWith('/lastTrade/')) {
-        trade = raw;
-      } else if (raw.lastTrade) {
-        trade = raw.lastTrade;
-      } else if (raw.telemetry && raw.telemetry.lastTrade) {
-        trade = raw.telemetry.lastTrade;
-      } else if (raw.type === 'CLOSE' && (raw.netPips !== undefined || raw.side !== undefined)) {
-        trade = raw;
-      }
-
-      if (!trade) return;
-
-      // Only process completed closes
-      if (trade.type && trade.type !== 'CLOSE') return;
-
-      const tradeId = String(trade.id || `${trade.time}_${trade.symbol}_${trade.netPips}`);
-
-      // Deduplication Guard
-      if (processedTrades.has(tradeId)) return;
-
-      // Boot Silence: quiet existing DB state on first load
-      if (isFirstLoad) {
-        markTradeProcessed(tradeId);
+        trades.forEach(trade => {
+          const tradeId = String(trade.id || `${trade.time}_${trade.symbol}_${trade.netPips}`);
+          if (!processedTrades.has(tradeId)) {
+            markTradeProcessed(tradeId);
+            renderTradeToLog(trade, !isFirstLoad);
+          }
+        });
         isFirstLoad = false;
         return;
       }
 
+      // Case B: Single incoming trade at /<tradeId>
+      const trade = raw;
+      if (!trade || trade.type !== 'CLOSE') return;
+
+      const tradeId = String(trade.id || path.replace('/', ''));
+      if (processedTrades.has(tradeId)) return;
+
       markTradeProcessed(tradeId);
-
-      // Determine Win/Loss from netPips
-      const netPips = Number(trade.netPips !== undefined ? trade.netPips : (trade.pips || 0));
-      const isWin = netPips >= 0;
-      const outcome = isWin ? 'WIN' : 'LOSS';
-
-      // Visual screen flash & audio chime
-      if (typeof playTradeSound === 'function') {
-        playTradeSound(outcome);
-      }
-
-      // Prepend to Mission Log DOM
-      const logList = document.getElementById('tradeLogList');
-      if (logList) {
-        const item = document.createElement('div');
-        item.className = `trade-item ${isWin ? 'win' : 'loss'}`;
-        const cleanSym = (trade.symbol || 'XRPUSD').replace('USD', '');
-        item.setAttribute('data-pair', cleanSym);
-        item.setAttribute('data-outcome', outcome);
-        item.setAttribute('onclick', `playTradeSound('${outcome}')`);
-
-        const sign = isWin ? '+' : '';
-        const pnlColor = isWin ? '#4ade80' : '#f87171';
-        const side = trade.side || 'BUY';
-        const modeBadge = trade.paper ? 'PAPER' : 'LIVE';
-
-        const entryStr = trade.entryPrice ? Number(trade.entryPrice).toFixed(4) : '';
-        const exitStr = trade.exitPrice ? Number(trade.exitPrice).toFixed(4) : '';
-        const pricePath = (entryStr && exitStr) ? `${entryStr} &rarr; ${exitStr} · ` : '';
-
-        item.innerHTML = `
-          <div>
-            <div style="font-weight: 700; color: #f1f5f9;">
-              <span style="color: ${pnlColor};">${side}</span> ${trade.symbol || 'XRPUSD'} 
-              <span style="font-size: 8px; color: #38bdf8; border: 1px solid #0284c7; padding: 1px 4px; border-radius: 4px; margin-left: 4px;">${modeBadge}</span>
-            </div>
-            <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">${pricePath}${trade.reason || 'Closed'}</div>
-          </div>
-          <div style="text-align: right;">
-            <div style="color: ${pnlColor}; font-weight: 800; font-size: 13px;">${sign}${netPips.toFixed(1)} pips</div>
-            <div style="font-size: 9px; color: #64748b;">${trade.reason || 'Filled'}</div>
-          </div>
-        `;
-        logList.prepend(item);
-      }
+      renderTradeToLog(trade, !isFirstLoad);
     } catch (err) {
-      console.error('Firebase bridge error:', err);
+      console.error('Durable trades parse error:', err);
     }
   }
 
-  // Initialize Firebase RTDB EventSource safely
+  // Connect to durable /trades stream
   try {
-    const rtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/telemetry.json";
-    evtSource = new EventSource(rtdbUrl);
-    evtSource.addEventListener('put', handleFirebasePayload);
-    evtSource.addEventListener('patch', handleFirebasePayload);
-    evtSource.onopen = () => {
+    const tradesRtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/trades.json";
+    const tradesSource = new EventSource(tradesRtdbUrl);
+    tradesSource.addEventListener('put', handleDurableTradesPayload);
+    tradesSource.addEventListener('patch', handleDurableTradesPayload);
+    tradesSource.onopen = () => {
       setTimeout(() => { isFirstLoad = false; }, 2000);
     };
   } catch (err) {
-    console.warn('Firebase EventSource init error:', err);
+    console.warn('Trades EventSource error:', err);
   }
 
 
