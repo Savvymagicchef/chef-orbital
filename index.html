@@ -1081,10 +1081,10 @@ document.addEventListener('visibilitychange', () => {
   }
 
   function playTradeSound(type) {
-    // 1. Trigger the Visual Glow
+    // 1. Screen Radial Glow (Green on Win, Red on Loss)
     triggerScreenFlash(type);
 
-    // 2. Play Audio
+    // 2. Web Audio Synthesizer
     if (!soundEnabled) return;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1095,15 +1095,15 @@ document.addEventListener('visibilitychange', () => {
         audioKeepAlive.resume();
       }
 
-      const osc = audioKeepAlive.createOscillator();
-      const gain = audioKeepAlive.createGain();
-      osc.connect(gain);
-      gain.connect(audioKeepAlive.destination);
-
       const now = audioKeepAlive.currentTime;
 
       if (type === 'WIN') {
-        // Ascending cosmic chime (D5 -> A5)
+        // Cosmic Win Chime (Ascending D5 -> A5)
+        const osc = audioKeepAlive.createOscillator();
+        const gain = audioKeepAlive.createGain();
+        osc.connect(gain);
+        gain.connect(audioKeepAlive.destination);
+
         osc.type = 'sine';
         osc.frequency.setValueAtTime(587.33, now);
         osc.frequency.exponentialRampToValueAtTime(880.00, now + 0.14);
@@ -1111,20 +1111,27 @@ document.addEventListener('visibilitychange', () => {
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
         osc.start(now);
         osc.stop(now + 0.42);
+
       } else if (type === 'LOSS') {
-        // Descending defense buzz (A3 -> Db3)
+        // OPTION 1 DEFAULT: Deep Sub Warp Power-Down (220 Hz -> 90 Hz)
+        const osc = audioKeepAlive.createOscillator();
+        const gain = audioKeepAlive.createGain();
+        osc.connect(gain);
+        gain.connect(audioKeepAlive.destination);
+
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(220.00, now);
-        osc.frequency.linearRampToValueAtTime(138.59, now + 0.25);
-        gain.gain.setValueAtTime(0.25, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.frequency.exponentialRampToValueAtTime(90.00, now + 0.32);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
         osc.start(now);
-        osc.stop(now + 0.32);
+        osc.stop(now + 0.40);
       }
     } catch (e) {
       console.warn('Audio play error:', e);
     }
   }
+
 
 
   function toggleSoundFX() {
