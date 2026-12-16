@@ -335,7 +335,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V13_XRP_RELAY_01">
+<meta name="chef-build" content="CCC_V14_FORWARD_86_01">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -527,7 +527,7 @@ header { gap: 8px; flex-wrap: wrap; }
 <script>
 (function (root) {
   'use strict';
-  const BUILD = 'CCC_V13_XRP_RELAY_01';
+  const BUILD = 'CCC_V14_FORWARD_86_01';
   const startedAt = new Date().toISOString();
   const events = [];
   let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
@@ -1100,6 +1100,8 @@ header { gap: 8px; flex-wrap: wrap; }
       // A bad price must not invalidate an independently signed paper update.
       received = true;
       if (active && !doc.hidden) {
+        if(root.chefTrial86)root.chefTrial86(data?.orbitalForward86V1);
+        else root.first86=data?.orbitalForward86V1;
         if(root.orbitalPaperUpdate)root.orbitalPaperUpdate(data?.orbitalPaperV1);
         else root.orbitalPaperInitial=data?.orbitalPaperV1;
         await accept(data);
@@ -1108,7 +1110,7 @@ header { gap: 8px; flex-wrap: wrap; }
       if (!active || doc.hidden) return;
       transportOK = false;
       render();
-      if (!received && active && !doc.hidden) root.orbitalPaperOffline?.();
+      if (!received && active && !doc.hidden){root.trialOffline?.();root.orbitalPaperOffline?.();}
       if (active && !doc.hidden) state('PRICE RELAY · OFFLINE', false, error.message || 'Relay could not be read.');
     } finally {
       root.clearTimeout(timeout); controller = null; pending = false; schedule();
@@ -1581,6 +1583,37 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 #paperLink .coinLine span:last-child{color:#ffdb86;font-weight:700}
 #tradeLogList:empty:after{content:'Waiting for paper closes';font-size:12px;color:#9caec7}
 </style>
+<style>
+#trial86{background:linear-gradient(110deg,#102238,#0a1627);border:1px solid #28536a;border-radius:12px;padding:10px 11px;margin-bottom:9px;color:#d7e7fa;font:12px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+#trial86 summary{cursor:pointer;list-style:none}
+#trial86 summary::-webkit-details-marker{display:none}
+#trial86 .line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#trial86 b{letter-spacing:.055em;color:#8edfff;font-size:11px}
+#trial86 strong{color:#ffd387}
+#trial86[data-ok="yes"] strong{color:#71e8c3}
+#trial86[data-side="SELL"][data-ok="yes"] strong{color:#d0a5ff}
+#trial86 small{color:#a8bfd6;display:block;font-size:11px}
+#trial86 .line+div{margin-top:4px}
+#trial86 .detail{border-top:1px solid #2b425b;margin-top:7px;padding-top:6px}
+#trial86 summary small:after{content:"  ▾";color:#72cdfb}
+#trial86[open] summary small:after{content:"  ▴"}
+#trial86 .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}
+#trial86 .levels>div{background:#071323;padding:5px 7px;border-radius:6px}
+</style>
+<details id="trial86">
+ <summary>
+  <div class="line"><b>XRP · 8R / 6R PAPER</b><strong id="trialState">Waiting for Mac</strong></div>
+  <div id="trialBrief"></div>
+  <small id="trialNote">BUY 8R · SELL 6R · 30 pip stop</small>
+ </summary>
+ <div class="detail">
+  <div id="trialLevels"></div>
+  <div id="trialStats"></div>
+  <div id="trialLast"></div>
+  <small id="trialTime"></small>
+  <small>Forward paper only · Separate from V6.4</small>
+ </div>
+</details>
 <details id="paperLink"><summary id="linkStatus">V6.4 paper · Waiting for Mac</summary>
 <div id="research">Waiting for a signed update.</div></details>
   <!-- LIVE FILTER BUTTON ROW -->
@@ -2065,6 +2098,80 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  };
  window.orbitalPaperUpdate=accept;
  if(window.orbitalPaperInitial)accept(window.orbitalPaperInitial);
+})();
+
+</script>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id),box=el('trial86'),pin={"kty":"EC","crv":"P-256","x":"GdZCso5IZCEVnIdWZoqrVbXDVGQJN7rge0I2iiPGIdY","y":"EuPFh4mt86hjSIrAhZ3c-HdTfhoSxhTXujbeXTO_h-M"};
+ const keyName='chef.trial86.'+pin.x.slice(0,12);
+ const clock=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ const signed=x=>(x>0?'+':'')+x.toFixed(1)+' pips';
+ let latest=0,seq=0,current=null,sig='',raw='',key;
+ try{latest=Number(localStorage.getItem(keyName))||0;}catch{}
+ const fresh=(t,ms)=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+5000&&Date.now()-t<=ms;
+ function clear(reason){
+  current=null;sig=raw='';box.dataset.ok='no';box.dataset.side='';
+  el('trialState').textContent=reason;
+  for(const id of ['trialBrief','trialLevels','trialStats','trialLast','trialTime'])el(id).textContent='';
+  el('trialNote').textContent='BUY 8R · SELL 6R · 30 pip stop';
+ }
+ function check(){
+  const d=current;if(!d)return;
+  if(!fresh(d.at,d.state==='WATCHING'?45000:15000))return clear('Stale');
+  if(d.open){
+   el('trialBrief').textContent=fresh(d.open.quote,10000)&&Number.isFinite(d.open.mark)?
+    'Open P/L  '+signed(d.open.mark):'Waiting for fresh quote';
+  }
+ }
+ function show(d){
+  const o=d.open,c=d.close,levels=el('trialLevels'),gap=o?.gap,lag=Date.now()-d.bar>330000;
+  box.dataset.side=d.side||'';box.dataset.ok=gap||lag?'no':'yes';
+  el('trialState').textContent=({OPEN:d.side+' open',SETUP:d.side+' setup',WAIT_QUOTE:d.side+' · Awaiting quote',
+   WATCHING:lag?'Waiting for M5':'Watching'})[d.state];
+  const stats=d.count+' closed · '+d.gaps+' with gaps';
+  const total=d.count>d.gaps?signed(d.pips)+' excl. gaps':'';
+  el('trialBrief').textContent=o?'':stats+(total?' · '+total:'');
+  el('trialNote').textContent=(gap?'Quote gap · ':'')+(lag?'M5 delayed · ':'')+'BUY 8R · SELL 6R · 30 pip stop';
+  levels.replaceChildren();
+  if(o){
+   const grid=document.createElement('div');grid.className='levels';
+   for(const [title,price] of [['Entry',o.entry],['Stop',o.stop],['Target',o.target]]){
+    const cell=document.createElement('div'),label=document.createElement('small');
+    label.textContent=title;cell.append(label,price.toFixed(5));grid.append(cell);
+   }
+   levels.append('Opened '+clock(o.start),grid);
+  }else levels.textContent=d.leg?'H4 swing at last M15 review · '+d.leg:'Awaiting H4 / M15 review';
+  el('trialStats').textContent=o?stats+(total?' · '+total:''):'';
+  el('trialLast').textContent=c?'Last '+c.side+' · '+c.reason+' · '+signed(c.pips)+(c.gap?' · Gap excluded':'')+
+   ' · '+new Date(c.end).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'No paper closes yet';
+  el('trialTime').textContent='Mac journal · '+clock(d.at)+' local';
+ }
+ async function accept(p){
+  const n=++seq;
+  try{
+   if(p==null)return clear('Waiting for Mac');
+   if(typeof p.body!=='string'||p.body.length>1800||typeof p.sig!=='string'||!p.sig||p.sig.length>100)throw Error();
+   if(current&&sig===p.sig&&raw===p.body)return check();
+   key??=await crypto.subtle.importKey('jwk',pin,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+   if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Uint8Array.from(atob(p.sig),c=>c.charCodeAt(0)),new TextEncoder().encode(p.body)))throw Error();
+   if(n!==seq)return;
+   const d=JSON.parse(p.body);
+   if(d.schema!=='CHEF_ORBITAL_FORWARD86_1'||d.paper!==true||d.symbol!=='XRPUSD'||
+      !['WATCHING','SETUP','WAIT_QUOTE','OPEN'].includes(d.state)||!!d.open!==(d.state==='OPEN')||
+      !Number.isSafeInteger(d.bar)||!Number.isFinite(d.pips)||![d.count,d.gaps].every(x=>Number.isSafeInteger(x)&&x>=0)||
+      d.gaps>d.count||d.state!=='WATCHING'&&!['BUY','SELL'].includes(d.side))throw Error();
+   if(!fresh(d.at,45000)||d.at<latest)return clear('Stale');
+   current=d;sig=p.sig;raw=p.body;latest=d.at;show(d);check();
+   try{localStorage.setItem(keyName,String(latest));}catch{}
+  }catch{if(n===seq)clear('Unverified');}
+ }
+ window.chefTrial86=accept;
+ window.trialOffline=()=>{seq++;clear('Offline');};
+ setInterval(check,2000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+ window.addEventListener('pageshow',check);
+ if(window.first86)accept(window.first86);
 })();
 
 </script>
