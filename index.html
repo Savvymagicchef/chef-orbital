@@ -76,6 +76,23 @@
   .live-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); animation: pulse 1.5s infinite; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
+
+  .connections { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; font-variant-numeric:tabular-nums; }
+  .connections > div { display:flex; align-items:center; white-space:nowrap; font-size:10px; font-weight:700; color:#9caec7; }
+  .connections .live-pill { border-color:currentColor; background:#9caec710; }
+  .connections .live-dot { background:currentColor; box-shadow:0 0 7px currentColor; }
+  .connections .price-link { gap:5px; font-size:9px; }
+  .price-link .live-dot { width:5px; height:5px; box-shadow:none; animation:none; }
+  .connections [data-feed-state="CURRENT"] { color:#74ebcd; }
+  .connections .live-pill[data-feed-state="CURRENT"] { background:#34d3991a; }
+  .connections [data-feed-state="UNVERIFIED"] { color:#f4c481; }
+  .connections .live-pill[data-feed-state="UNVERIFIED"] { background:#fbbf2414; }
+  .connections [data-feed-state]:not([data-feed-state="CURRENT"]) .live-dot { animation:none; box-shadow:none; }
+  @media (max-width:420px) {
+    .connections { column-gap:8px; }
+    .connections .live-pill { font-size:9px; padding:4px 7px; gap:5px; }
+  }
+  @media (max-width:374px) { .connections .price-link { font-size:8px; } }
   /* ROW 1: TOP 3 TABS */
   .top-ledger {
     display: grid;
@@ -318,7 +335,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V11_PAPER_LINK_02">
+<meta name="chef-build" content="CCC_V12_LINK_STATUS_01">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -433,10 +450,16 @@ header { gap: 8px; flex-wrap: wrap; }
         <div class="tagline">TRIPLE C'S · COSMIC CREW COMMAND</div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><div class="live-pill">
-      <div class="live-dot"></div>
-      <span id="feedStatus" role="status">FEED · CONNECTING</span>
-    </div><span id="macPaper" style="font-size:9px;font-weight:700;color:#9caec7">PAPER · WAITING</span></div>
+    <div class="connections">
+      <div class="live-pill" data-feed-state="WAITING">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="macPaper" role="status">V6.4 PAPER · WAITING</span>
+      </div>
+      <div class="price-link" data-feed-state="WAITING">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="feedStatus" role="status">PRICE RELAY · WAITING</span>
+      </div>
+    </div>
   </header>
 
   <!-- ROW 1: TOP 3 TABS -->
@@ -504,7 +527,7 @@ header { gap: 8px; flex-wrap: wrap; }
 <script>
 (function (root) {
   'use strict';
-  const BUILD = 'CCC_V10_SAFE_AREA_01';
+  const BUILD = 'CCC_V12_LINK_STATUS_01';
   const startedAt = new Date().toISOString();
   const events = [];
   let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
@@ -992,7 +1015,7 @@ header { gap: 8px; flex-wrap: wrap; }
   const POLL_MS = 1500, STALE_MS = 15000, TIMEOUT_MS = 5000;
   const doc = root.document;
   const feed = doc.getElementById('feedStatus'), bot = doc.getElementById('botStatus');
-  const pill = feed.parentElement, dot = pill.querySelector('.live-dot');
+  const pill = feed.parentElement;
   let timer = 0, pending = false, active = true, transportOK = false, controller = null, last = null, signalSymbol = 'XRPUSD';
   function price(value) {
     if (typeof value !== 'number' && typeof value !== 'string') return null;
@@ -1004,25 +1027,22 @@ header { gap: 8px; flex-wrap: wrap; }
     root.ChefCosmicCrew.setMarketSignal(symbol, side);
   }
   function state(label, current, reason) {
-    feed.textContent = label; feed.title = reason || '';
-    pill.dataset.feedState = current ? 'CURRENT' : 'UNVERIFIED';
-    pill.style.color = current ? '#4ade80' : '#dfba84';
-    pill.style.borderColor = current ? '#4ade80' : '#dfba84';
-    dot.style.background = current ? '#4ade80' : '#dfba84';
-    dot.style.animation = current ? '' : 'none';
+    if (feed.textContent !== label) feed.textContent = label;
+    feed.title = reason || '';
+    pill.dataset.feedState = current ? 'CURRENT' : label.endsWith('WAITING') ? 'WAITING' : 'UNVERIFIED';
     if (!current) { bot.textContent = 'UNKNOWN'; marketSignal(signalSymbol, 'UNKNOWN'); }
   }
   function render() {
     if (!last || !transportOK) return;
     const now = Date.now(), timestamp = last.updatedAt;
-    if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > now + 5000) {
-      state('FEED · TIME UNKNOWN', false, 'The relay did not supply a valid update time.'); return;
+    if (!Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > now + 5000) {
+      state('PRICE RELAY · TIME UNKNOWN', false, 'The relay did not supply a valid update time.'); return;
     }
     const age = now - timestamp;
     if (age > STALE_MS) {
-      state('RELAY · STALE', false, 'Last relay update: ' + new Date(timestamp).toLocaleString()); return;
+      state('PRICE RELAY · STALE', false, 'Last relay update: ' + new Date(timestamp).toLocaleString()); return;
     }
-    state('LIVE PRICE FEED', true, 'Relay updated ' + new Date(timestamp).toLocaleString());
+    state('PRICE RELAY · CURRENT', true, 'Relay updated ' + new Date(timestamp).toLocaleString());
     bot.textContent = typeof last.botArmed === 'boolean' ? (last.botArmed ? 'ARMED' : 'DISARMED') : 'UNKNOWN';
     const side = ['BUY', 'SELL', 'WAIT'].includes(last.signal) ? last.signal : 'UNKNOWN';
     const symbol = last.signalSym || last.sym || 'XRPUSD';
@@ -1062,12 +1082,15 @@ header { gap: 8px; flex-wrap: wrap; }
   async function sync() {
     if (pending || !active || doc.hidden) return;
     root.clearTimeout(timer); pending = true;
+    let received = false;
     controller = new root.AbortController();
     const timeout = root.setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const response = await root.fetch(URL, { cache: 'no-store', signal: controller.signal });
       if (!response.ok) throw new Error('Relay HTTP ' + response.status);
       const data = await response.json();
+      // A bad price must not invalidate an independently signed paper update.
+      received = true;
       if (active && !doc.hidden) {
         if(root.orbitalPaperUpdate)root.orbitalPaperUpdate(data?.orbitalPaperV1);
         else root.orbitalPaperInitial=data?.orbitalPaperV1;
@@ -1075,7 +1098,8 @@ header { gap: 8px; flex-wrap: wrap; }
       }
     } catch (error) {
       transportOK = false;
-      if (active && !doc.hidden) state('FEED · UNAVAILABLE', false, error.message || 'Relay could not be read.');
+      if (!received && active && !doc.hidden) root.orbitalPaperOffline?.();
+      if (active && !doc.hidden) state('PRICE RELAY · OFFLINE', false, error.message || 'Relay could not be read.');
     } finally {
       root.clearTimeout(timeout); controller = null; pending = false; schedule();
     }
@@ -1088,7 +1112,7 @@ header { gap: 8px; flex-wrap: wrap; }
   root.addEventListener('pagehide', () => { active = false; root.clearTimeout(timer); if (controller) controller.abort(); });
   root.addEventListener('pageshow', () => { active = true; render(); sync(); });
   root.setInterval(() => { if (active && !doc.hidden) render(); }, 1000);
-  state('FEED · CONNECTING', false, 'Waiting for the telemetry relay.');
+  state('PRICE RELAY · WAITING', false, 'Waiting for the telemetry relay.');
   sync();
 })(window);
 
@@ -1920,6 +1944,13 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  try{latest=Number(localStorage.getItem(lastKey))||0;}catch{}
  const validAge=(t,limit)=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+5000&&Date.now()-t<=limit;
  const mac=el('macPaper');
+ let portfolioAt=0;
+ function badge(state,count){
+  const current=state==='CONNECTED',label='V6.4 PAPER · '+state+(current?' · '+count+' OPEN':'');
+  if(mac.textContent!==label)mac.textContent=label;
+  mac.parentElement.dataset.feedState=current?'CURRENT':state==='WAITING'?'WAITING':'UNVERIFIED';
+  mac.title=status.textContent;
+ }
  const preview=window.toggleSignal;
  window.toggleSignal=(tab,sig,symbol,...rest)=>{
   if(active.has(window.CCCFlightEngine.normalize(symbol)))return;
@@ -1930,8 +1961,9 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  function clear(reason){
   packet=null;verified=null;
   for(const symbol of active.keys())oldSignal(symbol,'UNKNOWN');
-  mac.textContent='PAPER · OFFLINE';mac.style.color='#dfba84';
+  portfolioAt=0;
   active.clear();status.textContent='V6.4 paper · '+reason;
+  badge(({'Waiting for Mac':'WAITING',Stale:'STALE',Offline:'OFFLINE'})[reason]||'UNVERIFIED');
   body.textContent='No current verified Mac data. Saved closes remain below.';
  }
  function display(d){
@@ -1942,7 +1974,6 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
    active.set(s,t.side);assets.setTradeState({paper:true,symbol:s,side:t.side});
    el('sig'+s).textContent=t.side+' · PAPER';
   }
-  mac.textContent='V6.4 PAPER · '+pos.length+' OPEN';mac.style.color='#74ebcd';
   status.textContent='V6.4 paper · '+pos.length+' open · '+d.v64.count+' closed · '+when(d.at);
   const fragment=document.createDocumentFragment();
   function add(tag,text){const e=document.createElement(tag);e.textContent=text;fragment.append(e);return e;}
@@ -1978,6 +2009,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   }
   add('small','Up to 8 recent V6.4 closes plus Main and Small reports. The dollar balance on the deck is a sample.');
   body.replaceChildren(fragment);
+  badge('CONNECTED',pos.length);
  }
  const displayed=new Set();
  function closes(d){
@@ -1994,21 +2026,31 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  async function accept(p){
   const n=++request;
   try{
-   if(!p?.sig||typeof p.body!=='string'||p.body.length>16384||p.sig.length>100)return clear('Waiting for Mac');
-   if(verified===p.sig&&packet===p.body)return;
+   if(p==null)return clear('Waiting for Mac');
+   if(typeof p.sig!=='string'||!p.sig||typeof p.body!=='string'||p.body.length>16384||p.sig.length>100)return clear('Unverified');
+   if(verified===p.sig&&packet===p.body)return checkAge();
    const key=await crypto.subtle.importKey('jwk',pin,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
    const good=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Uint8Array.from(atob(p.sig),c=>c.charCodeAt(0)),enc.encode(p.body));
    if(n!==request)return;
    if(!good)return clear('Signature failed');
    const d=JSON.parse(p.body);
-   if(d.schema!=='CHEF_ORBITAL_LINK_1'||d.paper!==true||!validAge(d.at,45000)||d.at<latest||!validAge(d.v64?.at,60000))return clear('Stale');
+   if(d.schema!=='CHEF_ORBITAL_LINK_1'||d.paper!==true)return clear('Unverified');
+   if(!validAge(d.at,45000)||d.at<latest||!validAge(d.v64?.at,60000))return clear('Stale');
    if(d.models.length!==3||d.v64.open.length>3||d.v64.closed.length>8)throw Error();
-   display(d);closes(d);packet=p.body;verified=p.sig;latest=d.at;
+   display(d);closes(d);packet=p.body;verified=p.sig;latest=d.at;portfolioAt=d.v64.at;
    try{localStorage.setItem(lastKey,String(latest));}catch{}
   }catch{if(n===request)clear('Unverified');}
  }
- setInterval(()=>{if(packet&&!validAge(latest,45000))clear('Stale');},2000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&packet&&!validAge(latest,45000))clear('Stale');});
+ function checkAge(){
+  if(packet&&(!validAge(latest,45000)||!validAge(portfolioAt,60000)))clear('Stale');
+ }
+ setInterval(checkAge,2000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAge();});
+ window.addEventListener('pageshow',checkAge);
+ window.orbitalPaperOffline=()=>{
+  checkAge();
+  if(!packet)clear('Offline');
+ };
  window.orbitalPaperUpdate=accept;
  if(window.orbitalPaperInitial)accept(window.orbitalPaperInitial);
 })();
