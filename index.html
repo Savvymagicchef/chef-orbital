@@ -318,7 +318,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V11_PAPER_LINK_01">
+<meta name="chef-build" content="CCC_V11_PAPER_LINK_02">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -433,20 +433,20 @@ header { gap: 8px; flex-wrap: wrap; }
         <div class="tagline">TRIPLE C'S · COSMIC CREW COMMAND</div>
       </div>
     </div>
-    <div class="live-pill">
+    <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><div class="live-pill">
       <div class="live-dot"></div>
       <span id="feedStatus" role="status">FEED · CONNECTING</span>
-    </div>
+    </div><span id="macPaper" style="font-size:9px;font-weight:700;color:#9caec7">PAPER · WAITING</span></div>
   </header>
 
   <!-- ROW 1: TOP 3 TABS -->
   <div class="top-ledger">
     <div class="card">
-      <div class="card-label">Paper Vault</div>
+      <div class="card-label">Vault · Sample</div>
       <div class="card-val" id="vaultBalance">$5,001.74</div>
     </div>
     <div class="card">
-      <div class="card-label">Weekly Paper P/L</div>
+      <div class="card-label">Week · Sample</div>
       <div class="card-val green" id="weeklyPL">+$1.74</div>
     </div>
     <div class="card">
@@ -456,7 +456,7 @@ header { gap: 8px; flex-wrap: wrap; }
     </div>
   </div>
 
-  <div class="calendar-caption"><span>DAILY PAPER P/L</span><span id="calendarRange">Dec 7 – Dec 13, 2026</span></div>
+  <div class="calendar-caption"><span>DAILY P/L · SAMPLE</span><span id="calendarRange">Dec 7 – Dec 13, 2026</span></div>
   <div class="days-bar" aria-label="Weekdays, calendar dates and daily paper profit">
     <button type="button" class="day-tab" data-weekday="0" data-date="2026-12-07" aria-pressed="false" onclick="selectDay(this, 1.24)"><span>Mon</span><time data-calendar-date datetime="2026-12-07">Dec 7</time><b>+$1.24</b></button>
     <button type="button" class="day-tab loss" data-weekday="1" data-date="2026-12-08" aria-pressed="false" onclick="selectDay(this, -0.42)"><span>Tue</span><time data-calendar-date datetime="2026-12-08">Dec 8</time><b>-$0.42</b></button>
@@ -1020,7 +1020,7 @@ header { gap: 8px; flex-wrap: wrap; }
     }
     const age = now - timestamp;
     if (age > STALE_MS) {
-      state('FEED · STALE', false, 'Last relay update: ' + new Date(timestamp).toLocaleString()); return;
+      state('RELAY · STALE', false, 'Last relay update: ' + new Date(timestamp).toLocaleString()); return;
     }
     state('LIVE PRICE FEED', true, 'Relay updated ' + new Date(timestamp).toLocaleString());
     bot.textContent = typeof last.botArmed === 'boolean' ? (last.botArmed ? 'ARMED' : 'DISARMED') : 'UNKNOWN';
@@ -1038,10 +1038,20 @@ header { gap: 8px; flex-wrap: wrap; }
     const xrp = price(data.xrp) ?? (symbol === 'XRP' ? price(data.bid) : null);
     if (xrp === null) throw new Error('No valid XRP price');
     if (last && Number.isFinite(data.updatedAt) && Number.isFinite(last.updatedAt) && data.updatedAt < last.updatedAt) throw new Error('Relay update time moved backwards');
-    doc.getElementById('priceXRP').textContent = xrp.toFixed(5);
+    if(!Number.isSafeInteger(data.updatedAt)||data.updatedAt>Date.now()+5000||Date.now()-data.updatedAt>STALE_MS){
+      last=data; transportOK=true; render(); return;
+    }
+    function showRelay(pair,n){
+      const priceNode=doc.getElementById('price'+pair);
+      if(Number(priceNode.dataset.asof||0)>=data.updatedAt)return;
+      priceNode.textContent='$'+n.toFixed(5);
+      priceNode.dataset.asof=String(data.updatedAt);
+      priceNode.title='Price relay';
+    }
+    showRelay('XRP',xrp);
     for (const pair of ['DOGE', 'XLM']) {
       const value = price(data[pair.toLowerCase()]);
-      if (value !== null) doc.getElementById('price' + pair).textContent = value.toFixed(5);
+      if (value !== null) showRelay(pair,value);
     }
     last = data; transportOK = true; render();
   }
@@ -1655,41 +1665,29 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   // Card formatter helper
   const prevPrices = { 'XRP-USD': 0, 'DOGE-USD': 0, 'XLM-USD': 0 };
 
-  function updateDeckCard(symLabel, price, prodId) {
-    const allHeaders = Array.from(document.querySelectorAll('div, span, p, h2, h3, h4'));
-    const targetHeader = allHeaders.find(el => el.children.length === 0 && el.textContent.trim().toUpperCase() === symLabel);
-
-    if (targetHeader && targetHeader.parentElement) {
-      const card = targetHeader.parentElement;
-      const descendants = Array.from(card.querySelectorAll('*'));
-
-      const priceEl = descendants.find(el => 
-        el !== targetHeader && 
-        el.children.length === 0 && 
-        (/[\d\.\—\-]/.test(el.textContent.trim()))
-      );
-
-      if (priceEl) {
-        const formatted = '$' + price.toFixed(4);
-        const oldPrice = prevPrices[prodId] || price;
-
-        priceEl.textContent = formatted;
-        priceEl.classList.remove('flash-up', 'flash-down');
-        void priceEl.offsetWidth;
-
-        if (price > oldPrice) {
-          priceEl.classList.add('flash-up');
-        } else if (price < oldPrice) {
-          priceEl.classList.add('flash-down');
-        }
-
-        setTimeout(() => priceEl.classList.remove('flash-up', 'flash-down'), 400);
-      }
-
+  function updateDeckCard(symLabel, price, prodId, observedAt) {
+    const node = document.getElementById('price'+symLabel.slice(0,-3));
+    const now=Date.now();
+    if(!node||!Number.isFinite(price)||price<=0||!Number.isFinite(observedAt)||observedAt>now+5000||
+      now-observedAt>15000||Number(node.dataset.asof||0)>observedAt)return;
+    node.dataset.asof=String(observedAt);
+    node.title='Coinbase';
+    node.textContent='$'+price.toFixed(5);
+    const old=prevPrices[prodId]||price;
+    prevPrices[prodId]=price;
+    node.classList.remove('flash-up','flash-down');
+    if(price!==old){
+      node.classList.add(price>old?'flash-up':'flash-down');
+      setTimeout(()=>node.classList.remove('flash-up','flash-down'),400);
     }
-
-    prevPrices[prodId] = price;
   }
+  setInterval(()=>{
+    for(const node of document.querySelectorAll('.coin-price')){
+      if(node.dataset.asof&&Date.now()-Number(node.dataset.asof)>15000){
+        node.textContent='—';node.title='Waiting for a fresh price';
+      }
+    }
+  },1000);
      // Trade Log Live Filtering Engine
   let activeCategory='ALL';
   function filterLogs(category, chip) {
@@ -1750,17 +1748,17 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
             if (msg.product_id === 'XRP-USD') {
               const el = document.getElementById('feedXRP');
               if (el) el.textContent = '$' + p.toFixed(4);
-              updateDeckCard('XRPUSD', p, 'XRP-USD');
+              updateDeckCard('XRPUSD', p, 'XRP-USD',Date.parse(msg.time));
             }
             if (msg.product_id === 'DOGE-USD') {
               const el = document.getElementById('feedDOGE');
               if (el) el.textContent = '$' + p.toFixed(4);
-              updateDeckCard('DOGEUSD', p, 'DOGE-USD');
+              updateDeckCard('DOGEUSD', p, 'DOGE-USD',Date.parse(msg.time));
             }
             if (msg.product_id === 'XLM-USD') {
               const el = document.getElementById('feedXLM');
               if (el) el.textContent = '$' + p.toFixed(4);
-              updateDeckCard('XLMUSD', p, 'XLM-USD');
+              updateDeckCard('XLMUSD', p, 'XLM-USD',Date.parse(msg.time));
             }
           }
         } catch (err) {}
@@ -1921,11 +1919,18 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  const lastKey='chef.link.v1.'+pin.x.slice(0,12);
  try{latest=Number(localStorage.getItem(lastKey))||0;}catch{}
  const validAge=(t,limit)=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+5000&&Date.now()-t<=limit;
+ const mac=el('macPaper');
+ const preview=window.toggleSignal;
+ window.toggleSignal=(tab,sig,symbol,...rest)=>{
+  if(active.has(window.CCCFlightEngine.normalize(symbol)))return;
+  return preview(tab,sig,symbol,...rest);
+ };
  const active=new Map(),oldSignal=assets.setMarketSignal;
  assets.setMarketSignal=(s,dir)=>active.has(window.CCCFlightEngine.normalize(s))||oldSignal(s,dir);
  function clear(reason){
   packet=null;verified=null;
   for(const symbol of active.keys())oldSignal(symbol,'UNKNOWN');
+  mac.textContent='PAPER · OFFLINE';mac.style.color='#dfba84';
   active.clear();status.textContent='V6.4 paper · '+reason;
   body.textContent='No current verified Mac data. Saved closes remain below.';
  }
@@ -1937,6 +1942,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
    active.set(s,t.side);assets.setTradeState({paper:true,symbol:s,side:t.side});
    el('sig'+s).textContent=t.side+' · PAPER';
   }
+  mac.textContent='V6.4 PAPER · '+pos.length+' OPEN';mac.style.color='#74ebcd';
   status.textContent='V6.4 paper · '+pos.length+' open · '+d.v64.count+' closed · '+when(d.at);
   const fragment=document.createDocumentFragment();
   function add(tag,text){const e=document.createElement(tag);e.textContent=text;fragment.append(e);return e;}
