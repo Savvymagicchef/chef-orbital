@@ -335,7 +335,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V12_LINK_STATUS_01">
+<meta name="chef-build" content="CCC_V13_XRP_RELAY_01">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -475,7 +475,7 @@ header { gap: 8px; flex-wrap: wrap; }
     <div class="card">
       <div class="card-label">Crew Status</div>
       <div class="card-val" id="crewStatus" style="font-size:11.5px; color:#38bdf8;">PATROLLING DECK</div>
-      <div class="bot-status-line">BOT · <span id="botStatus" role="status" aria-live="polite">DISARMED</span></div>
+      <div class="bot-status-line">BOT · <span id="botStatus" role="status" aria-live="polite">UNKNOWN</span></div>
     </div>
   </div>
 
@@ -527,7 +527,7 @@ header { gap: 8px; flex-wrap: wrap; }
 <script>
 (function (root) {
   'use strict';
-  const BUILD = 'CCC_V12_LINK_STATUS_01';
+  const BUILD = 'CCC_V13_XRP_RELAY_01';
   const startedAt = new Date().toISOString();
   const events = [];
   let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
@@ -1016,64 +1016,72 @@ header { gap: 8px; flex-wrap: wrap; }
   const doc = root.document;
   const feed = doc.getElementById('feedStatus'), bot = doc.getElementById('botStatus');
   const pill = feed.parentElement;
-  let timer = 0, pending = false, active = true, transportOK = false, controller = null, last = null, signalSymbol = 'XRPUSD';
-  function price(value) {
-    if (typeof value !== 'number' && typeof value !== 'string') return null;
-    if (typeof value === 'string' && !value.trim()) return null;
-    const n = Number(value);
-    return Number.isFinite(n) && n > 0 ? n : null;
+  let timer = 0, pending = false, active = true, transportOK = false, controller = null, last = null, signalSymbol = null;
+  const pin={"kty":"EC","crv":"P-256","x":"GdZCso5IZCEVnIdWZoqrVbXDVGQJN7rge0I2iiPGIdY","y":"EuPFh4mt86hjSIrAhZ3c-HdTfhoSxhTXujbeXTO_h-M"}, priceKey='chef.xrp.price.v1.'+pin.x.slice(0,12);
+  let key, cached, highest=0;
+  try { highest=Number(localStorage.getItem(priceKey))||0; } catch {}
+  const recent=t=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+5000&&Date.now()-t<=STALE_MS;
+  async function signedBid(p){
+    if(!p||typeof p.body!=='string'||p.body.length>512||typeof p.sig!=='string'||p.sig.length!==88)throw Error('Missing signed price');
+    if(cached?.body===p.body&&cached.sig===p.sig)return cached.quote;
+    key??=await crypto.subtle.importKey('jwk',pin,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Uint8Array.from(atob(p.sig),c=>c.charCodeAt(0)),new TextEncoder().encode(p.body)))throw Error('Invalid price signature');
+    const q=JSON.parse(p.body);
+    if(q.schema!=='CHEF_XRP_PRICE_1'||q.symbol!=='XRPUSD'||!Number.isFinite(q.bid)||q.bid<=0||
+      !Number.isSafeInteger(q.at)||q.at<=0||q.at>Date.now()+5000||q.at<highest||
+      (q.at===cached?.quote.at&&q.bid!==cached.quote.bid))throw Error('Invalid or reversed quote');
+    highest=q.at;
+    try { localStorage.setItem(priceKey,String(highest)); } catch {}
+    cached={body:p.body,sig:p.sig,quote:q};
+    return q;
   }
-  function marketSignal(symbol, side) {
-    root.ChefCosmicCrew.setMarketSignal(symbol, side);
+  function state(label,current,reason){
+    if(feed.textContent!==label)feed.textContent=label;
+    feed.title=reason;
+    pill.dataset.feedState=current?'CURRENT':label.endsWith('WAITING')?'WAITING':'UNVERIFIED';
+    const detail=doc.getElementById('relayBid');
+    if(detail)detail.textContent=current?'$'+last.bid.toFixed(5)+' · '+Math.max(0,Math.floor((Date.now()-last.at)/1000))+'s':label.split(' · ')[1];
+    if(!current){
+      const node=doc.getElementById('priceXRP');
+      if(node.dataset.source==='liquid'){
+        node.textContent='—';node.title='Waiting for a fresh price';
+        delete node.dataset.source;delete node.dataset.asof;
+      }
+    }
   }
-  function state(label, current, reason) {
-    if (feed.textContent !== label) feed.textContent = label;
-    feed.title = reason || '';
-    pill.dataset.feedState = current ? 'CURRENT' : label.endsWith('WAITING') ? 'WAITING' : 'UNVERIFIED';
-    if (!current) { bot.textContent = 'UNKNOWN'; marketSignal(signalSymbol, 'UNKNOWN'); }
+  function render(){
+    // The old bot fields never inherit freshness from an XRP bid.
+    const legacy=last?.legacy;
+    const botFresh=transportOK&&recent(legacy?.updatedAt);
+    const signalFresh=botFresh&&recent(legacy.signalAt);
+    const botLabel=botFresh&&typeof legacy.botArmed==='boolean'?(legacy.botArmed?'ARMED':'DISARMED'):'UNKNOWN';
+    if(bot.textContent!==botLabel)bot.textContent=botLabel;
+    const signal=signalFresh&&['BUY','SELL','WAIT'].includes(legacy.signal)?legacy.signal:null;
+    const symbol=signal&&root.CCCFlightEngine.normalize(legacy.signalSym||legacy.sym||'XRPUSD');
+    if(signalSymbol&&symbol!==signalSymbol){root.ChefCosmicCrew.setMarketSignal(signalSymbol,'UNKNOWN');signalSymbol=null;}
+    if(['XRP','DOGE','XLM'].includes(symbol)){signalSymbol=symbol;root.ChefCosmicCrew.setMarketSignal(symbol,signal);}
+    if(!last||!transportOK)return;
+    const current=recent(last.at);
+    state(current?'PRICE RELAY · CURRENT':'PRICE RELAY · STALE',current,'Liquid XRP bid · '+new Date(last.at).toLocaleString());
   }
-  function render() {
-    if (!last || !transportOK) return;
-    const now = Date.now(), timestamp = last.updatedAt;
-    if (!Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > now + 5000) {
-      state('PRICE RELAY · TIME UNKNOWN', false, 'The relay did not supply a valid update time.'); return;
+  async function accept(data){
+    let q;
+    try { q=await signedBid(data?.orbitalPriceV1); }
+    catch(e){
+      transportOK=false;
+      state(data?.orbitalPriceV1?'PRICE RELAY · UNVERIFIED':'PRICE RELAY · OFFLINE',false,e.message);
+      render();return;
     }
-    const age = now - timestamp;
-    if (age > STALE_MS) {
-      state('PRICE RELAY · STALE', false, 'Last relay update: ' + new Date(timestamp).toLocaleString()); return;
+    if(!active||doc.hidden)return;
+    const {updatedAt,botArmed,signalAt,signal,signalSym,sym}=data;
+    last={...q,legacy:{updatedAt,botArmed,signalAt,signal,signalSym,sym}};
+    transportOK=true;
+    if(recent(q.at)){
+      const node=doc.getElementById('priceXRP');
+      node.textContent='$'+q.bid.toFixed(5);node.dataset.asof=String(q.at);
+      node.dataset.source='liquid';node.title='Liquid Charts Pro · XRP bid';
     }
-    state('PRICE RELAY · CURRENT', true, 'Relay updated ' + new Date(timestamp).toLocaleString());
-    bot.textContent = typeof last.botArmed === 'boolean' ? (last.botArmed ? 'ARMED' : 'DISARMED') : 'UNKNOWN';
-    const side = ['BUY', 'SELL', 'WAIT'].includes(last.signal) ? last.signal : 'UNKNOWN';
-    const symbol = last.signalSym || last.sym || 'XRPUSD';
-    const normalized = root.CCCFlightEngine.normalize(symbol);
-    if (!['XRP', 'DOGE', 'XLM'].includes(normalized)) { marketSignal(signalSymbol, 'UNKNOWN'); return; }
-    if (symbol !== signalSymbol) marketSignal(signalSymbol, 'UNKNOWN');
-    signalSymbol = symbol;
-    marketSignal(symbol, side);
-  }
-  function accept(data) {
-    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('No telemetry object');
-    const symbol = root.CCCFlightEngine.normalize(data.sym || data.signalSym || 'XRPUSD');
-    const xrp = price(data.xrp) ?? (symbol === 'XRP' ? price(data.bid) : null);
-    if (xrp === null) throw new Error('No valid XRP price');
-    if (last && Number.isFinite(data.updatedAt) && Number.isFinite(last.updatedAt) && data.updatedAt < last.updatedAt) throw new Error('Relay update time moved backwards');
-    if(!Number.isSafeInteger(data.updatedAt)||data.updatedAt>Date.now()+5000||Date.now()-data.updatedAt>STALE_MS){
-      last=data; transportOK=true; render(); return;
-    }
-    function showRelay(pair,n){
-      const priceNode=doc.getElementById('price'+pair);
-      if(Number(priceNode.dataset.asof||0)>=data.updatedAt)return;
-      priceNode.textContent='$'+n.toFixed(5);
-      priceNode.dataset.asof=String(data.updatedAt);
-      priceNode.title='Price relay';
-    }
-    showRelay('XRP',xrp);
-    for (const pair of ['DOGE', 'XLM']) {
-      const value = price(data[pair.toLowerCase()]);
-      if (value !== null) showRelay(pair,value);
-    }
-    last = data; transportOK = true; render();
+    render();
   }
   function schedule() {
     root.clearTimeout(timer);
@@ -1094,10 +1102,12 @@ header { gap: 8px; flex-wrap: wrap; }
       if (active && !doc.hidden) {
         if(root.orbitalPaperUpdate)root.orbitalPaperUpdate(data?.orbitalPaperV1);
         else root.orbitalPaperInitial=data?.orbitalPaperV1;
-        accept(data);
+        await accept(data);
       }
     } catch (error) {
+      if (!active || doc.hidden) return;
       transportOK = false;
+      render();
       if (!received && active && !doc.hidden) root.orbitalPaperOffline?.();
       if (active && !doc.hidden) state('PRICE RELAY · OFFLINE', false, error.message || 'Relay could not be read.');
     } finally {
@@ -1428,7 +1438,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
 ">
   <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 12px;">
-    <span style="font-weight: 800; font-size: 13px; color: #4ade80;">🛰️ FIREBASE TELEMETRY BRIDGE</span>
+    <span style="font-weight: 800; font-size: 13px; color: #4ade80;">🛰️ COINBASE PRICES</span>
     <span id="telemetryLatency" style="font-size: 10px; color: #94a3b8;">Syncing...</span>
   </div>
   
@@ -1448,8 +1458,8 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   </div>
 
   <div style="display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8;">
-    <span>Bot Status: <strong id="feedBotArmed" style="color: #f87171;">DISARMED</strong></span>
-    <span>Last Tick: <strong id="feedTickAge" style="color: #38bdf8;">--</strong></span>
+    <span>Liquid XRP bid · <strong id="relayBid" style="color:#74ebcd">WAITING</strong></span>
+    <span>Coinbase: <strong id="feedTickAge" style="color: #38bdf8;">--</strong></span>
   </div>
 </div>
 
@@ -1694,6 +1704,8 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     const now=Date.now();
     if(!node||!Number.isFinite(price)||price<=0||!Number.isFinite(observedAt)||observedAt>now+5000||
       now-observedAt>15000||Number(node.dataset.asof||0)>observedAt)return;
+    if(node.dataset.source==='liquid'&&now-Number(node.dataset.asof)<=15000)return;
+    node.dataset.source='coinbase';
     node.dataset.asof=String(observedAt);
     node.title='Coinbase';
     node.textContent='$'+price.toFixed(5);
@@ -1741,7 +1753,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   }
 
   // Direct Coinbase Stream
-  let lastDirectTick = Date.now();
+  let lastDirectTick = 0;
   let ws = null;
 
   function connectCoinbaseFeed() {
@@ -1752,7 +1764,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
         const stat = document.getElementById('telemetryStatusText');
         if (stat) { stat.textContent = 'LIVE (CB)'; stat.style.color = '#4ade80'; }
         const lat = document.getElementById('telemetryLatency');
-        if (lat) lat.textContent = 'Direct Stream Connected';
+        if (lat) lat.textContent = 'Coinbase connected';
 
         const subscribeMsg = {
           type: 'subscribe',
@@ -1790,7 +1802,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 
       ws.onclose = () => {
         const stat = document.getElementById('telemetryStatusText');
-        if (stat) { stat.textContent = 'RETRYING'; stat.style.color = '#facc15'; }
+        document.getElementById('telemetryLatency').textContent='Reconnecting'; if (stat) { stat.textContent = 'RETRYING'; stat.style.color = '#facc15'; }
         setTimeout(connectCoinbaseFeed, 3000);
       };
 
@@ -1926,7 +1938,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   setInterval(() => {
     const elapsed = Math.floor((Date.now() - lastDirectTick) / 1000);
     const ageEl = document.getElementById('feedTickAge');
-    if (ageEl) {
+    if (ageEl && lastDirectTick) {
       ageEl.textContent = elapsed + 's ago';
       ageEl.style.color = elapsed > 3 ? '#f87171' : '#4ade80';
     }
