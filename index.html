@@ -318,7 +318,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V10_SAFE_AREA_01">
+<meta name="chef-build" content="CCC_V11_PAPER_LINK_01">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -681,10 +681,10 @@ header { gap: 8px; flex-wrap: wrap; }
     if (accepted) book.seen.add(event.id);
     return accepted;
   }
-  function preview(book, rawSymbol) {
+  function preview(book, rawSymbol, label) {
     const symbol = normalize(rawSymbol);
     if (!Object.hasOwn(DESKS, symbol)) return false;
-    return submit(book, symbol, { id: 'preview-' + (++book.previewCount), symbol, netCents: 0, preview: true, type: 'PREVIEW' });
+    return submit(book, symbol, { id: 'preview-' + (++book.previewCount), symbol, netCents: 0, preview: true, label, type: 'PREVIEW' });
   }
   function advance(book, milliseconds, notify = () => {}) {
     if (!Number.isFinite(milliseconds) || milliseconds < 0) return;
@@ -785,7 +785,7 @@ header { gap: 8px; flex-wrap: wrap; }
   function onFlight(event) {
     const job = event.job;
     if (event.kind === 'ARRIVED') {
-      if (job.preview) announce(job.symbol + ' delivery preview · returning to desk');
+      if (job.preview) announce(job.symbol + ' ' + (job.label || 'delivery preview') + ' · returning to desk');
       else {
         doc.getElementById('vaultBalance').textContent = money(book.vaultCents);
         doc.getElementById('weeklyPL').textContent = signed(book.weekCents);
@@ -799,8 +799,8 @@ header { gap: 8px; flex-wrap: wrap; }
     const active = Object.keys(book.ships).filter(symbol => book.ships[symbol].current);
     crewStatus.textContent = active.length ? active.join(' + ') + ' DELIVERY' : 'PATROLLING DECK';
   }
-  function previewDelivery(rawSymbol) {
-    const accepted = E.preview(book, rawSymbol);
+  function previewDelivery(rawSymbol,label) {
+    const accepted = E.preview(book, rawSymbol,label);
     if (accepted) { updateCrewStatus(); sync(); }
     return accepted;
   }
@@ -1058,7 +1058,11 @@ header { gap: 8px; flex-wrap: wrap; }
       const response = await root.fetch(URL, { cache: 'no-store', signal: controller.signal });
       if (!response.ok) throw new Error('Relay HTTP ' + response.status);
       const data = await response.json();
-      if (active && !doc.hidden) accept(data);
+      if (active && !doc.hidden) {
+        if(root.orbitalPaperUpdate)root.orbitalPaperUpdate(data?.orbitalPaperV1);
+        else root.orbitalPaperInitial=data?.orbitalPaperV1;
+        accept(data);
+      }
     } catch (error) {
       transportOK = false;
       if (active && !doc.hidden) state('FEED · UNAVAILABLE', false, error.message || 'Relay could not be read.');
@@ -1501,7 +1505,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 8px;">
     <div style="display: flex; align-items: center; gap: 6px;">
       <span id="missionLogTimingSave" role="button" tabindex="0" aria-label="Save timing log" title="Hold for one second to save the timing log" style="font-weight: 800; font-size: 12px; color: #facc15; letter-spacing: 0.5px; -webkit-touch-callout:none;">📜 MISSION LOG</span>
-      <span id="logBadgeCount" style="background: rgba(250,204,21,0.15); color: #facc15; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 6px;">6 TRADES</span>
+      <span id="logBadgeCount" style="background: rgba(250,204,21,0.15); color: #facc15; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 6px;">0 SHOWN</span>
     </div>
     
     <div style="display: flex; gap: 5px; align-items: center;">
@@ -1518,25 +1522,26 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   </div>
 
 
-  <!-- SUMMARY STAT CARDS -->
-  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; text-align: center;">
-    <div style="background: #0f172a; padding: 6px 4px; border-radius: 8px; border: 1px solid #1e293b;">
-      <div style="font-size: 9px; color: #94a3b8; font-weight: 600;">SESSION P/L</div>
-      <div style="font-size: 13px; font-weight: 800; color: #4ade80; margin-top: 2px;">+$0.37</div>
-    </div>
-    <div style="background: #0f172a; padding: 6px 4px; border-radius: 8px; border: 1px solid #1e293b;">
-      <div style="font-size: 9px; color: #94a3b8; font-weight: 600;">WIN RATE</div>
-      <div style="font-size: 13px; font-weight: 800; color: #38bdf8; margin-top: 2px;">83.3%</div>
-    </div>
-    <div style="background: #0f172a; padding: 6px 4px; border-radius: 8px; border: 1px solid #1e293b;">
-      <div style="font-size: 9px; color: #94a3b8; font-weight: 600;">PROFIT FACTOR</div>
-      <div style="font-size: 13px; font-weight: 800; color: #facc15; margin-top: 2px;">3.85</div>
-    </div>
-  </div>
-
+<style>
+#tradeLogDrawer{max-height: min(72dvh,620px)!important;overflow-y:auto;overscroll-behavior:contain}
+#tradeLogDrawer>div:first-child{flex-wrap:wrap;gap:7px}
+#tradeLogDrawer>*{flex-shrink:0}
+#tradeLogList{flex-shrink:1;min-height:60px}
+#paperLink{font:12px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:#d3e6f8;background:#0d182a;border:1px solid #203857;border-radius:12px;margin-bottom:10px;padding:9px 11px;font-variant-numeric:tabular-nums}
+#paperLink summary{cursor:pointer;color:#80dcff;font-weight:700}
+#paperLink[open] summary{margin-bottom:7px}
+#paperLink h4{margin:8px 0 2px;font-size:11px;letter-spacing:.05em;color:#65e0c3}
+#paperLink small{display:block;color:#9caec7;font-size:11px}
+#paperLink .coinLine{display:flex;justify-content:space-between;gap:4px;border-bottom:1px solid #20324a;padding:4px 0}
+#paperLink strong{color:#fff}
+#paperLink .coinLine span:last-child{color:#ffdb86;font-weight:700}
+#tradeLogList:empty:after{content:'Waiting for paper closes';font-size:12px;color:#9caec7}
+</style>
+<details id="paperLink"><summary id="linkStatus">V6.4 paper · Waiting for Mac</summary>
+<div id="research">Waiting for a signed update.</div></details>
   <!-- LIVE FILTER BUTTON ROW -->
   <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #1e293b;">
-    <button class="filter-chip active" onclick="filterLogs('ALL', this)">ALL (6)</button>
+    <button class="filter-chip active" onclick="filterLogs('ALL', this)">ALL</button>
     <button class="filter-chip" onclick="filterLogs('XRP', this)">XRPUSD</button>
     <button class="filter-chip" onclick="filterLogs('DOGE', this)">DOGEUSD</button>
     <button class="filter-chip" onclick="filterLogs('XLM', this)">XLMUSD</button>
@@ -1546,82 +1551,8 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 
   <!-- SCROLLABLE LOG LIST -->
   <div id="tradeLogList" class="trade-scroll" style="display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 28vh; padding-right: 2px;">
-    <!-- ITEM 1 -->
-    <div class="trade-item win" data-pair="XRP" data-outcome="WIN">
-      <div>
-        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> XRPUSD <span style="font-size: 9px; color: #64748b;">M15</span></div>
-        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.95230 &rarr; 0.95415 · Trail hit</div>
-      </div>
-      <div style="text-align: right;">
-        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$0.37</div>
-        <div style="font-size: 9px; color: #64748b;">+18.5 pips</div>
-      </div>
-    </div>
-
-    <!-- ITEM 2 -->
-    <div class="trade-item loss" data-pair="XRP" data-outcome="LOSS">
-      <div>
-        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #f87171;">SELL</span> XRPUSD <span style="font-size: 9px; color: #64748b;">M5</span></div>
-        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.96100 &rarr; 0.96230 · Stop protected</div>
-      </div>
-      <div style="text-align: right;">
-        <div style="color: #f87171; font-weight: 800; font-size: 13px;">-$0.13</div>
-        <div style="font-size: 9px; color: #64748b;">-13.0 pips</div>
-      </div>
-    </div>
-
-    <!-- ITEM 3 -->
-    <div class="trade-item win" data-pair="XRP" data-outcome="WIN">
-      <div>
-        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> XRPUSD <span style="font-size: 9px; color: #64748b;">M15</span></div>
-        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.94120 &rarr; 0.94800 · Retest Target</div>
-      </div>
-      <div style="text-align: right;">
-        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$0.68</div>
-        <div style="font-size: 9px; color: #64748b;">+68.0 pips</div>
-      </div>
-    </div>
-
-    <!-- ITEM 4 -->
-    <div class="trade-item loss" data-pair="DOGE" data-outcome="LOSS">
-      <div>
-        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #f87171;">SELL</span> DOGEUSD <span style="font-size: 9px; color: #64748b;">M5</span></div>
-        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.14850 &rarr; 0.14920 · Breakout fail</div>
-      </div>
-      <div style="text-align: right;">
-        <div style="color: #f87171; font-weight: 800; font-size: 13px;">-$0.42</div>
-        <div style="font-size: 9px; color: #64748b;">-7.0 pips</div>
-      </div>
-    </div>
-
-    <!-- ITEM 5 -->
-    <div class="trade-item win" data-pair="DOGE" data-outcome="WIN">
-      <div>
-        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> DOGEUSD <span style="font-size: 9px; color: #64748b;">M15</span></div>
-        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.14200 &rarr; 0.14650 · Swing target</div>
-      </div>
-      <div style="text-align: right;">
-        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$1.24</div>
-        <div style="font-size: 9px; color: #64748b;">+45.0 pips</div>
-      </div>
-    </div>
-
-    <!-- ITEM 6 -->
-    <div class="trade-item win" data-pair="XLM" data-outcome="WIN">
-      <div>
-        <div style="font-weight: 700; color: #f1f5f9;"><span style="color: #4ade80;">BUY</span> XLMUSD <span style="font-size: 9px; color: #64748b;">H1</span></div>
-        <div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">0.22800 &rarr; 0.23450 · Trend expansion</div>
-      </div>
-      <div style="text-align: right;">
-        <div style="color: #4ade80; font-weight: 800; font-size: 13px;">+$0.85</div>
-        <div style="font-size: 9px; color: #64748b;">+65.0 pips</div>
-      </div>
-    </div>
   </div>
 </div>
-
-
-<!-- ======================================================== -->
 <!-- 4. RIGHT PILL: MULTI-PAIR COINBASE USD CHART DRAWER      -->
 <!-- ======================================================== -->
   position: fixed;
@@ -1755,19 +1686,14 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
         setTimeout(() => priceEl.classList.remove('flash-up', 'flash-down'), 400);
       }
 
-      const badgeEl = descendants.find(el => 
-        ['UNVERIFIED', 'STANDBY', 'LIVE'].includes(el.textContent.trim().toUpperCase())
-      );
-      if (badgeEl) {
-        badgeEl.textContent = 'LIVE';
-        badgeEl.className = 'live-pill-badge';
-      }
     }
 
     prevPrices[prodId] = price;
   }
      // Trade Log Live Filtering Engine
+  let activeCategory='ALL';
   function filterLogs(category, chip) {
+    activeCategory=category;
     document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
     if (chip) chip.classList.add('active');
 
@@ -1911,8 +1837,8 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     const side = trade.side || 'BUY';
     const modeBadge = trade.paper ? 'PAPER' : 'LIVE';
 
-    const entryStr = trade.entryPrice ? Number(trade.entryPrice).toFixed(4) : '';
-    const exitStr = trade.exitPrice ? Number(trade.exitPrice).toFixed(4) : '';
+    const entryStr = trade.entryPrice ? Number(trade.entryPrice).toFixed(5) : '';
+    const exitStr = trade.exitPrice ? Number(trade.exitPrice).toFixed(5) : '';
     const pricePath = (entryStr && exitStr) ? `${entryStr} &rarr; ${exitStr} · ` : '';
 
     item.innerHTML = `
@@ -1925,60 +1851,48 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
       </div>
       <div style="text-align: right;">
         <div style="color: ${pnlColor}; font-weight: 800; font-size: 13px;">${sign}${netPips.toFixed(1)} pips</div>
-        <div style="font-size: 9px; color: #64748b;">${trade.reason || 'Filled'}</div>
+        <div style="font-size: 9px; color: #64748b;">PAPER</div>
       </div>
     `;
-    logList.prepend(item);
+    item.dataset.time=String(trade.time||0);
+    const before=Array.from(logList.children).find(x=>Number(x.dataset.time)<Number(item.dataset.time));
+    logList.insertBefore(item,before||null);
+    if(!batchingCloses)filterLogs(activeCategory,document.querySelector('.filter-chip.active'));
   }
+
 
   let isFirstLoad = true;
-
-  function handleDurableTradesPayload(e) {
-    try {
-      const payload = JSON.parse(e.data);
-      const path = payload.path || '/';
-      const raw = payload.data !== undefined ? payload.data : payload;
-      if (!raw) return;
-
-      // Case A: Initial collection dump or multi-record sync
-      if (path === '/' && typeof raw === 'object') {
-        const trades = Object.values(raw).filter(t => t && t.type === 'CLOSE');
-        trades.sort((a, b) => (a.time || 0) - (b.time || 0));
-
-        trades.forEach(trade => {
-          const tradeId = String(trade.id || `${trade.time}_${trade.symbol}_${trade.netPips}`);
-          if (!processedTrades.has(tradeId)) {
-            markTradeProcessed(tradeId);
-            renderTradeToLog(trade, !isFirstLoad);
-          }
-        });
-        isFirstLoad = false;
-        return;
+  let batchingCloses=false;
+  const displayed233=new Set();
+  function handleDurableTradesPayload(e){
+    try{
+      const payload=JSON.parse(e.data), raw=payload.data??payload;
+      if(!raw||typeof raw!=='object')return;
+      const values=raw.type==='CLOSE'?[raw]:Object.values(raw);
+      batchingCloses=true;
+      for(const trade of values){
+        if(/^(?:DURABLE_TEST|V232_AUTH_CONFIRMED|CIRCUIT_LIVE_CONFIRMED|FINAL_CIRCUIT_PASS|V231_VERIFY_PASS)/.test(trade?.id))continue;
+        if(trade?.type!=='CLOSE'||trade.paper!==true||!['BUY','SELL'].includes(trade.side)
+         ||!['XRPUSD','XLMUSD','DOGEUSD'].includes(trade.symbol)||!Number.isFinite(trade.netPips)
+         ||!Number.isSafeInteger(trade.time)||typeof trade.id!=='string'||!trade.id||displayed233.has(trade.id))continue;
+        const chime=!isFirstLoad&&!processedTrades.has(trade.id)&&Math.abs(Date.now()-trade.time)<30000;
+        displayed233.add(trade.id);
+        if(!processedTrades.has(trade.id))markTradeProcessed(trade.id);
+        const reason=String(trade.reason||'Close').replace(/[<>&"']/g,'').slice(0,48);
+        const book=['MAIN','SMALL'].includes(trade.book)?trade.book:'Paper';
+        const at=new Date(trade.time).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+        renderTradeToLog({...trade,reason:book+' · '+at+' · '+reason},chime);
       }
-
-      // Case B: Single incoming trade at /<tradeId>
-      const trade = raw;
-      if (!trade || trade.type !== 'CLOSE') return;
-
-      const tradeId = String(trade.id || path.replace('/', ''));
-      if (processedTrades.has(tradeId)) return;
-
-      markTradeProcessed(tradeId);
-      renderTradeToLog(trade, !isFirstLoad);
-    } catch (err) {
-      console.error('Durable trades parse error:', err);
-    }
+    }catch{}
+    finally{isFirstLoad=false;batchingCloses=false;filterLogs(activeCategory,document.querySelector('.filter-chip.active'));}
   }
-
   // Connect to durable /trades stream
   try {
     const tradesRtdbUrl = "https://chef-orbital-default-rtdb.firebaseio.com/trades.json";
     const tradesSource = new EventSource(tradesRtdbUrl);
     tradesSource.addEventListener('put', handleDurableTradesPayload);
     tradesSource.addEventListener('patch', handleDurableTradesPayload);
-    tradesSource.onopen = () => {
-      setTimeout(() => { isFirstLoad = false; }, 2000);
-    };
+
   } catch (err) {
     console.warn('Trades EventSource error:', err);
   }
@@ -1997,6 +1911,103 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   }, 1000);
 </script>
 
+<script>
+(function(){
+ 'use strict';
+ const pin={"kty":"EC","crv":"P-256","x":"GdZCso5IZCEVnIdWZoqrVbXDVGQJN7rge0I2iiPGIdY","y":"EuPFh4mt86hjSIrAhZ3c-HdTfhoSxhTXujbeXTO_h-M"}, symbols=['XRPUSD','DOGEUSD','XLMUSD'], el=id=>document.getElementById(id), assets=window.ChefCosmicCrew;
+ const status=el('linkStatus'),body=el('research'), enc=new TextEncoder();
+ const when=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),pct=x=>x>0&&x<.0001?'<0.01%':(100*x).toFixed(2)+'%';
+ let latest=0,packet=null,verified=null,lastSeen=0,request=0;
+ const lastKey='chef.link.v1.'+pin.x.slice(0,12);
+ try{latest=Number(localStorage.getItem(lastKey))||0;}catch{}
+ const validAge=(t,limit)=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+5000&&Date.now()-t<=limit;
+ const active=new Map(),oldSignal=assets.setMarketSignal;
+ assets.setMarketSignal=(s,dir)=>active.has(window.CCCFlightEngine.normalize(s))||oldSignal(s,dir);
+ function clear(reason){
+  packet=null;verified=null;
+  for(const symbol of active.keys())oldSignal(symbol,'UNKNOWN');
+  active.clear();status.textContent='V6.4 paper · '+reason;
+  body.textContent='No current verified Mac data. Saved closes remain below.';
+ }
+ function display(d){
+  const pos=d.v64.open.filter(t=>t.state==='OPEN');
+  for(const s of active.keys())if(!pos.some(t=>t.symbol===s+'USD')){active.delete(s);oldSignal(s,'UNKNOWN');}
+  for(const t of pos){
+   const s=t.symbol.slice(0,-3);
+   active.set(s,t.side);assets.setTradeState({paper:true,symbol:s,side:t.side});
+   el('sig'+s).textContent=t.side+' · PAPER';
+  }
+  status.textContent='V6.4 paper · '+pos.length+' open · '+d.v64.count+' closed · '+when(d.at);
+  const fragment=document.createDocumentFragment();
+  function add(tag,text){const e=document.createElement(tag);e.textContent=text;fragment.append(e);return e;}
+  add('small','Mac verified · Local time · Display only');
+  for(const t of d.v64.open)add('div',t.symbol+' '+t.side+' · '+t.state+' · '+t.entry.toFixed(5)+' · '+new Date(t.at).toLocaleDateString([],{month:'short',day:'numeric'})+' '+when(t.at));
+  add('h4','CRYPTO  /  RETURN TO AVERAGE');
+  add('small','15m close → estimated average · Chance of reaching it within 1 hour of the close');
+  d.models.forEach((m,i)=>{
+   const line=add('div','');line.className='coinLine';
+   const ok=validAge(m.t,900000)&&m.state==='ESTIMATE';
+   const name=document.createElement('strong');name.textContent=symbols[i].slice(0,-3);line.append(name);
+   const mid=document.createElement('span');mid.textContent=ok?m.last.toFixed(5)+' → '+m.level.toFixed(5):'';
+   const end=document.createElement('span');end.textContent=ok?pct(m.p):!validAge(m.t,900000)?'Updating':({WAIT_BARS:'Waiting for bars',NO_STABLE_FIT:'No stable fit',BAR_GAP:'Missing bars'}[m.state]||'Unavailable');
+   line.append(mid,end);
+  });
+  add('small',when(d.models[0].t)+' close · 96 returns · Experimental estimate. Win odds differ.');
+  add('h4','XRP  /  PAPER FORECAST');
+  const x=d.xrp;
+  if(x?.vol&&validAge(x.vol.t,900000))add('div','M15 volatility · EWMA '+pct(x.vol.ewma)+' · GARCH '+pct(x.vol.garch));
+  else add('small','No current volatility forecast');
+  if(!x?.forecasts.length)add('div',!x?'Logger unavailable':x.hasEntry?'No matching forecast':'Waiting for an XRP paper entry');
+  else{
+   const a=x.forecasts[0];add('small',a.side+' at '+when(a.at)+' · Target first / stop first / neither');
+   for(const f of x.forecasts)add('div',({1:'15m',4:'1h',16:'4h',96:'24h'}[f.h])+' · '+(f.p?f.p.map(pct).join(' / ')+' · ':'')+f.state.toLowerCase().replaceAll('_',' '));
+  }
+  add('h4','XRP  /  QUOTE COVERAGE');
+  const q=x?.tr;
+  if(!q||!validAge(q.at,125000))add('div','Waiting for a fresh coverage report');
+  else{
+   add('div',when(q.at)+' · '+q.seconds+'s · '+q.accepted+' accepted · '+q.gaps+' gaps over 5s');
+   add('small','Broker '+q.broker+' · Mac '+q.arrival+' · Raw arrival '+q.raw+' · Counts can overlap');
+   add('small',q.duplicates+' repeats · '+q.changed+' changes at same time · '+q.invalid+' stale/invalid · '+q.reversed+' reversed');
+  }
+  add('small','Up to 8 recent V6.4 closes plus Main and Small reports. The dollar balance on the deck is a sample.');
+  body.replaceChildren(fragment);
+ }
+ const displayed=new Set();
+ function closes(d){
+  for(const t of [...d.v64.closed].reverse()){
+   const k=['paper64',t.symbol,t.at,t.side].join('|');
+   if(displayed.has(k))continue;
+   const chime=!!lastSeen&&t.end>lastSeen&&validAge(t.end,30000)&&!processedTrades.has(k)&&!document.hidden;
+   displayed.add(k);markTradeProcessed(k);
+   renderTradeToLog({symbol:t.symbol,side:t.side,entryPrice:t.entry,exitPrice:t.price,netPips:t.pips,paper:true,reason:'V6.4 · '+when(t.end),time:t.end},chime);
+   if(chime)assets.previewDelivery(t.symbol,'V6.4 paper close');
+  }
+  lastSeen=d.at;
+ }
+ async function accept(p){
+  const n=++request;
+  try{
+   if(!p?.sig||typeof p.body!=='string'||p.body.length>16384||p.sig.length>100)return clear('Waiting for Mac');
+   if(verified===p.sig&&packet===p.body)return;
+   const key=await crypto.subtle.importKey('jwk',pin,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+   const good=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Uint8Array.from(atob(p.sig),c=>c.charCodeAt(0)),enc.encode(p.body));
+   if(n!==request)return;
+   if(!good)return clear('Signature failed');
+   const d=JSON.parse(p.body);
+   if(d.schema!=='CHEF_ORBITAL_LINK_1'||d.paper!==true||!validAge(d.at,45000)||d.at<latest||!validAge(d.v64?.at,60000))return clear('Stale');
+   if(d.models.length!==3||d.v64.open.length>3||d.v64.closed.length>8)throw Error();
+   display(d);closes(d);packet=p.body;verified=p.sig;latest=d.at;
+   try{localStorage.setItem(lastKey,String(latest));}catch{}
+  }catch{if(n===request)clear('Unverified');}
+ }
+ setInterval(()=>{if(packet&&!validAge(latest,45000))clear('Stale');},2000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&packet&&!validAge(latest,45000))clear('Stale');});
+ window.orbitalPaperUpdate=accept;
+ if(window.orbitalPaperInitial)accept(window.orbitalPaperInitial);
+})();
+
+</script>
 </body>
 </html>
 
