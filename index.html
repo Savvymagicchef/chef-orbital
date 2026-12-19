@@ -2377,8 +2377,9 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   }
 
   async function loadPair(sym) {
-    var cbUrl = 'https:/' + '/coinbase.com' + '/products/' + CB_MAP[sym] + '/candles?granularity=900';
-    var krUrl = 'https:/' + '/kraken.com' + '/0/public/OHLC?pair=' + KR_MAP[sym] + '&interval=15';
+    var cbUrl = ['https://', 'api.exchange.', 'coinbase.com', '/products/', CB_MAP[sym], '/candles?granularity=900'].join('');
+    var krUrl = ['https://', 'api.', 'kraken.com', '/0/public/OHLC?pair=', KR_MAP[sym], '&interval=15'].join('');
+
     try {
       var sorted = [];
       try {
