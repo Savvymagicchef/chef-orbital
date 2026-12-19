@@ -1440,9 +1440,11 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     text-align: center;
   ">📈 View Chart</button>
 
-  <!-- 4. COMMAND BUTTON -->
-  <button id="toggleCommandBtn" onclick="openChefCommand()" style="
+    <!-- 4. COMMAND BUTTON -->
+  <button id="toggleCommandBtn" type="button" style="
     pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(192, 132, 252, 0.35);
     flex: 1;
     max-width: 96px;
     background: linear-gradient(135deg, #1e293b, #0f172a);
@@ -1456,7 +1458,57 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     cursor: pointer;
     white-space: nowrap;
     text-align: center;
-  ">⚡ Command</button>  
+  ">⚡ Command</button>
+   </div>
+   <script>
+(function() {
+  function openOrToggleCommand(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+
+    ['telemetryDrawer', 'tradeLogDrawer', 'chartDrawer'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+
+    var d = document.getElementById('commandDrawer');
+    if (!d) {
+      d = document.createElement('div');
+      d.id = 'commandDrawer';
+      d.style.cssText = 'display:none;position:fixed;bottom:72px;left:10px;right:10px;max-height:65vh;overflow-y:auto;background:#080e18;border:2px solid #c084fc;border-radius:18px;z-index:2147483647;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,0.95);color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,sans-serif;';
+      d.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:10px;">' +
+          '<span style="font-weight:800;font-size:12.5px;color:#c084fc;">⚡ CHEF V6.4 · COMMAND READOUT</span>' +
+          '<button id="closeCommandBtn" type="button" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<div id="cmdPairsGrid" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;">' +
+          '<div style="padding:12px;background:#0f172a;border-radius:10px;font-size:11px;color:#94a3b8;">Scanning M15 candles...</div>' +
+        '</div>' +
+        '<div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:8px 10px;font-size:10px;color:#94a3b8;">' +
+          'GATES: <strong style="color:#e2e8f0;">10-BAR M15 · VOL ≥1.5x · BODY ≥50% · EMA 9/20/100/200 · H1+H4</strong> · ' +
+          'RISK: <strong style="color:#4ade80;">30 PIP SL / 12R TP</strong>' +
+        '</div>';
+      document.body.appendChild(d);
+
+      var closeBtn = document.getElementById('closeCommandBtn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function() { d.style.display = 'none'; });
+      }
+    }
+
+    var isOpen = d.style.display === 'block';
+    d.style.display = isOpen ? 'none' : 'block';
+    if (!isOpen && typeof window.runChefV64Scan === 'function') {
+      window.runChefV64Scan();
+    }
+  }
+
+  var btn = document.getElementById('toggleCommandBtn');
+  if (btn) {
+    btn.addEventListener('click', openOrToggleCommand);
+    btn.addEventListener('touchend', openOrToggleCommand, { passive: false });
+  }
+})();
+</script>
 
 
 <!-- ======================================================== -->
