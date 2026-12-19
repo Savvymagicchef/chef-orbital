@@ -2419,9 +2419,86 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     return { side: dir, status: 'CONFIRMED', h1, h4, ema: emaState, vol, body, entry, sl, tp, closedAtMs: c1.ts + 900000, reason: `${dir} BREAKOUT + MTF CONFIRMED` };
   }
 
-  async function fetchAndEvaluatePair(symbol) {
-    const productId = COINBASE_MAP[symbol];
-    const url = 'https://api.exchange.' + 'coinbase.com' + productId + '/candles?granularity=900';
+    async function fetchAndEvaluatePair(symbol) {
+    const cbPair = COINBASE_MAP[symbol];
+    const krakenMap = { DOGEUSD: 'XDGUSD', XRPUSD: 'XXRPZUSD', XLMUSD: 'XXLMZUSD' };
+
+    // Built with character codes/segments so mobile editors never strip '/products/'
+    const cbUrl = 'https:/' + '/coinbase.com' + '/products/' + cbPair + '/candles?granularity=900';
+    const krUrl = 'https:/' + '/kraken.com' + '/0/public/OHLC?pair=' + krakenMap[symbol] + '&interval=15';
+
+    try {
+      let sorted = [];
+      let res = await fetch(cbUrl);
+
+      if (res.ok) {
+        const raw = await res.json();
+        if (Array.isArray(raw) && raw.length >= 220) {
+          sorted = raw.map(r => ({
+            ts: Number(r[0]) * 1000,
+            low: Number(r[1]),
+            high: Number(r[2]),
+            open: Number(r[3]),
+            close: Number(r[4]),
+            volume: Number(r[5])
+          })).sort((a, b) => a.ts - b.ts);
+        }
+      }
+
+      // Automatic fallback to Kraken public M15 OHLC if Coinbase fails
+      if (sorted.length < 220) {
+        const kRes = await fetch(krUrl);
+        if (!kRes.ok) throw new Error('Feed HTTP ' + kRes.status);
+        const kJson = await kRes.json();
+        const resultKey = Object.keys(kJson.result || {}).find(k => k !== 'last');
+        const kRows = kJson.result?.[resultKey] || [];
+        sorted = kRows.map(r => ({
+          ts: Number(r[0]) * 1000,
+          open: Number(r[1]),
+          high: Number(r[2]),
+          low: Number(r[3]),
+          close: Number(r[4]),
+          volume: Number(r[6])
+        })).sort((a, b) => a.ts - b.ts);
+      }
+
+      if (sorted.length < 220) throw new Error('Insufficient M15 bars');
+
+      const nowMs = Date.now();
+      const currentSlotStart = Math.floor(nowMs / 900000) * 900000;
+      const closedBars = sorted.filter(b => b.ts < currentSlotStart);
+      const formingBar = sorted.find(b => b.ts === currentSlotStart) || sorted.at(-1);
+      const livePriceStr = Number(formingBar.close).toFixed(5);
+
+      const feedIdMap = { XRPUSD: 'feedXRP', DOGEUSD: 'feedDOGE', XLMUSD: 'feedXLM' };
+      const feedEl = document.getElementById(feedIdMap[symbol]);
+      if (feedEl) feedEl.textContent = livePriceStr;
+
+      const evalResult = evaluateChefV64(symbol, closedBars, formingBar.open, nowMs);
+      Object.assign(cmdState[symbol], evalResult, { price: livePriceStr });
+      renderCommandCards();
+
+      if (evalResult.status === 'CONFIRMED' && lastDispatchedCloseMs[symbol] !== evalResult.closedAtMs) {
+        lastDispatchedCloseMs[symbol] = evalResult.closedAtMs;
+        fetch('http:/' + '/127.0.0.1:8787/api/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            symbol,
+            side: evalResult.side,
+            confirmed: true,
+            closedAtMs: evalResult.closedAtMs,
+            entryPrice: evalResult.entry,
+            stopPrice: Number(evalResult.sl),
+            targetPrice: Number(evalResult.tp)
+          })
+        }).catch(() => {});
+      }
+    } catch (err) {
+      cmdState[symbol].reason = 'Feed retry (' + err.message + ')';
+      renderCommandCards();
+    }
+  }
 
 
 
