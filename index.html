@@ -1441,7 +1441,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   ">📈 View Chart</button>
 
     <!-- 4. COMMAND BUTTON -->
-  <button id="toggleCommandBtn" onclick="window.toggleChefCommand && window.toggleChefCommand()" style="
+  <button id="toggleCommandBtn" onclick="openChefCommand()" style="
     pointer-events: auto;
     flex: 1;
     max-width: 96px;
@@ -2466,6 +2466,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   async function fetchAndEvaluatePair(symbol) {
     const productId = COINBASE_MAP[symbol];
     const url = `https://coinbase.com{productId}/candles?granularity=900`;
+
 
     try {
       const res = await fetch(url);
