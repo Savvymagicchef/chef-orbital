@@ -1381,8 +1381,8 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: 6px;
+  padding: 0 8px;
   z-index: 9999;
   pointer-events: none;
 ">
@@ -1390,13 +1390,13 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   <button id="toggleTelemetryBtn" style="
     pointer-events: auto;
     flex: 1;
-    max-width: 105px;
+    max-width: 96px;
     background: linear-gradient(135deg, #1e293b, #0f172a);
     color: #4ade80;
     border: 1px solid #4ade80;
     border-radius: 20px;
-    padding: 8px 6px;
-    font-size: 10px;
+    padding: 8px 4px;
+    font-size: 9.5px;
     font-weight: 700;
     box-shadow: 0 4px 12px rgba(74, 222, 128, 0.25);
     cursor: pointer;
@@ -1404,17 +1404,17 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     text-align: center;
   ">🔥 Live Feed</button>
 
-  <!-- 2. TRADE LOG BUTTON (CENTER) -->
+  <!-- 2. TRADE LOG BUTTON -->
   <button id="toggleTradeLogBtn" style="
     pointer-events: auto;
     flex: 1;
-    max-width: 105px;
+    max-width: 96px;
     background: linear-gradient(135deg, #1e293b, #0f172a);
     color: #facc15;
     border: 1px solid #facc15;
     border-radius: 20px;
-    padding: 8px 6px;
-    font-size: 10px;
+    padding: 8px 4px;
+    font-size: 9.5px;
     font-weight: 700;
     box-shadow: 0 4px 12px rgba(250, 204, 21, 0.25);
     cursor: pointer;
@@ -1423,40 +1423,42 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   ">📋 Trade Log</button>
 
   <!-- 3. VIEW CHART BUTTON -->
-  <button id="toggleChartBtn" style="  <!-- 4. COMMAND BUTTON -->
-  <button id="toggleCommandBtn" style="
+  <button id="toggleChartBtn" style="
     pointer-events: auto;
     flex: 1;
-    max-width: 105px;
-    background: linear-gradient(135deg, #1e293b, #0f172a);
-    color: #c084fc;
-    border: 1px solid #c084fc;
-    border-radius: 20px;
-    padding: 8px 6px;
-    font-size: 10px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(192, 132, 252, 0.25);
-    cursor: pointer;
-    white-space: nowrap;
-    text-align: center;
-  ">⚡ Command</button>
-
-    pointer-events: auto;
-    flex: 1;
-    max-width: 105px;
+    max-width: 96px;
     background: linear-gradient(135deg, #1e293b, #0f172a);
     color: #38bdf8;
     border: 1px solid #38bdf8;
     border-radius: 20px;
-    padding: 8px 6px;
-    font-size: 10px;
+    padding: 8px 4px;
+    font-size: 9.5px;
     font-weight: 700;
     box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
     cursor: pointer;
     white-space: nowrap;
     text-align: center;
   ">📈 View Chart</button>
+
+  <!-- 4. COMMAND BUTTON -->
+  <button id="toggleCommandBtn" style="
+    pointer-events: auto;
+    flex: 1;
+    max-width: 96px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #c084fc;
+    border: 1px solid #c084fc;
+    border-radius: 20px;
+    padding: 8px 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(192, 132, 252, 0.25);
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+  ">⚡ Command</button>
 </div>
+
 
 <!-- ======================================================== -->
 <!-- 2. LEFT PILL: FIREBASE LIVE TELEMETRY MONITOR            -->
