@@ -1440,7 +1440,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     text-align: center;
   ">📈 View Chart</button>
 
-    <!-- 4. COMMAND BUTTON -->
+  <!-- 4. COMMAND BUTTON -->
   <button id="toggleCommandBtn" onclick="openChefCommand()" style="
     pointer-events: auto;
     flex: 1;
@@ -1456,7 +1456,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     cursor: pointer;
     white-space: nowrap;
     text-align: center;
-  ">⚡ Command</button>
+  ">⚡ Command</button>  
 
 
 <!-- ======================================================== -->
@@ -2468,6 +2468,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     const url = `https://coinbase.com{productId}/candles?granularity=900`;
 
 
+
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2550,6 +2551,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   } else {
     init();
   }
+  window.runChefV64Scan = scanAllPairs;
 })();
 </script>
 
