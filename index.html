@@ -431,6 +431,41 @@ header { gap: 8px; flex-wrap: wrap; }
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+  <!-- ======================================================== -->
+<!-- 4. COMMAND PILL: CHEF V6.4 INDICATOR & SIGNALS DRAWER    -->
+<!-- ======================================================== -->
+<div id="commandDrawer" style="
+  display: none;
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
+  left: calc(env(safe-area-inset-left, 0px) + 10px);
+  right: calc(env(safe-area-inset-right, 0px) + 10px);
+  max-height: 62vh;
+  overflow-y: auto;
+  background: #080e18;
+  border: 1px solid #c084fc;
+  border-radius: 18px;
+  z-index: 9998;
+  padding: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.95);
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+">
+  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px;">
+    <span style="font-weight: 800; font-size: 12.5px; color: #c084fc; letter-spacing: 0.5px;">⚡ CHEF V6.4 · COMMAND READOUT</span>
+    <span id="cmdBrokerPill" style="font-size: 9px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(250, 204, 21, 0.15); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4);">BROKER: AWAITING API</span>
+  </div>
+
+  <!-- 3-PAIR SIGNAL CARDS -->
+  <div id="cmdPairsGrid" style="display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px;"></div>
+
+  <!-- V6.4 RULE & RISK FOOTER -->
+  <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 10px; font-size: 10px; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
+    <span>GATES: <strong style="color:#e2e8f0;">10-BAR M15 · VOL ≥1.5x · BODY ≥50% · EMA 9/20/100/200 · H1+H4</strong></span>
+    <span>RISK: <strong style="color:#4ade80;">30 PIP SL / 12R TP (MAX 3)</strong></span>
+  </div>
+</div>
+
 #cccActionDock {
   bottom: max(14px, calc(var(--ccc-safe-bottom) + 10px)) !important;
   padding-left: calc(var(--ccc-safe-left) + 10px) !important;
@@ -1355,7 +1390,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   <button id="toggleTelemetryBtn" style="
     pointer-events: auto;
     flex: 1;
-    max-width: 120px;
+    max-width: 105px;
     background: linear-gradient(135deg, #1e293b, #0f172a);
     color: #4ade80;
     border: 1px solid #4ade80;
@@ -1373,7 +1408,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   <button id="toggleTradeLogBtn" style="
     pointer-events: auto;
     flex: 1;
-    max-width: 120px;
+    max-width: 105px;
     background: linear-gradient(135deg, #1e293b, #0f172a);
     color: #facc15;
     border: 1px solid #facc15;
@@ -1388,10 +1423,27 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   ">📋 Trade Log</button>
 
   <!-- 3. VIEW CHART BUTTON -->
-  <button id="toggleChartBtn" style="
+  <button id="toggleChartBtn" style="  <!-- 4. COMMAND BUTTON -->
+  <button id="toggleCommandBtn" style="
     pointer-events: auto;
     flex: 1;
-    max-width: 120px;
+    max-width: 105px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #c084fc;
+    border: 1px solid #c084fc;
+    border-radius: 20px;
+    padding: 8px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(192, 132, 252, 0.25);
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+  ">⚡ Command</button>
+
+    pointer-events: auto;
+    flex: 1;
+    max-width: 105px;
     background: linear-gradient(135deg, #1e293b, #0f172a);
     color: #38bdf8;
     border: 1px solid #38bdf8;
@@ -2175,6 +2227,335 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 })();
 
 </script>
+  <script>
+(function() {
+  const PAIRS = ['DOGEUSD', 'XRPUSD', 'XLMUSD'];
+  const COINBASE_MAP = {
+    DOGEUSD: 'DOGE-USD',
+    XRPUSD:  'XRP-USD',
+    XLMUSD:  'XLM-USD'
+  };
+  const PIP = 0.0001;
+  const STOP_PIPS = 30;
+  const TARGET_R = 12;
+
+  const cmdState = {
+    DOGEUSD: { side: 'WAIT', status: 'WAIT', h1: 'WAIT', h4: 'WAIT', ema: 'WAIT', vol: '0.00x', body: '0%', reason: 'Initializing M15 feed...', sl: '--', tp: '--', price: '--' },
+    XRPUSD:  { side: 'WAIT', status: 'WAIT', h1: 'WAIT', h4: 'WAIT', ema: 'WAIT', vol: '0.00x', body: '0%', reason: 'Initializing M15 feed...', sl: '--', tp: '--', price: '--' },
+    XLMUSD:  { side: 'WAIT', status: 'WAIT', h1: 'WAIT', h4: 'WAIT', ema: 'WAIT', vol: '0.00x', body: '0%', reason: 'Initializing M15 feed...', sl: '--', tp: '--', price: '--' }
+  };
+
+  // Track last dispatched signal timestamp per symbol to prevent duplicate bridge triggers
+  const lastDispatchedCloseMs = {};
+
+  // ============================================================================
+  // 1. DRAWER TOGGLE & UI RENDERING
+  // ============================================================================
+  function closeOtherDrawers() {
+    ['telemetryDrawer', 'tradeLogDrawer', 'chartDrawer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+  }
+
+  const cmdBtn = document.getElementById('toggleCommandBtn');
+  const cmdDrawer = document.getElementById('commandDrawer');
+
+  if (cmdBtn && cmdDrawer) {
+    cmdBtn.addEventListener('click', () => {
+      const isOpen = cmdDrawer.style.display === 'block';
+      closeOtherDrawers();
+      cmdDrawer.style.display = isOpen ? 'none' : 'block';
+      renderCommandCards();
+    });
+  }
+
+  ['toggleTelemetryBtn', 'toggleTradeLogBtn', 'toggleChartBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn && cmdDrawer) {
+      btn.addEventListener('click', () => { cmdDrawer.style.display = 'none'; });
+    }
+  });
+
+  function renderCommandCards() {
+    const grid = document.getElementById('cmdPairsGrid');
+    if (!grid) return;
+
+    let activeSignals = 0;
+
+    grid.innerHTML = PAIRS.map(sym => {
+      const d = cmdState[sym];
+      const confirmed = d.status === 'CONFIRMED';
+      if (confirmed) activeSignals++;
+
+      const badgeColor = confirmed
+        ? (d.side === 'BUY' ? '#4ade80' : '#c084fc')
+        : '#94a3b8';
+      const badgeBg = confirmed
+        ? (d.side === 'BUY' ? 'rgba(74, 222, 128, 0.18)' : 'rgba(192, 132, 252, 0.18)')
+        : 'rgba(148, 163, 184, 0.12)';
+
+      return `
+        <div style="background: #0f172a; border: 1px solid ${confirmed ? badgeColor : '#1e293b'}; border-radius: 12px; padding: 10px 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <div>
+              <span style="font-size: 12.5px; font-weight: 800; color: #f8fafc;">${sym}</span>
+              <span style="font-size: 11px; font-weight: 700; color: #38bdf8; margin-left: 6px;">${d.price}</span>
+            </div>
+            <span style="font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 6px; color: ${badgeColor}; background: ${badgeBg}; border: 1px solid ${badgeColor};">
+              ${confirmed ? d.side + ' CONFIRMED' : d.side}
+            </span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 10px; color: #94a3b8; margin-bottom: 6px;">
+            <div>H1/H4: <strong style="color:#f8fafc;">${d.h1}/${d.h4}</strong></div>
+            <div>EMA: <strong style="color:#f8fafc;">${d.ema}</strong></div>
+            <div>VOL: <strong style="color:#f8fafc;">${d.vol}</strong></div>
+            <div>BODY: <strong style="color:#f8fafc;">${d.body}</strong></div>
+          </div>
+          <div style="font-size: 10px; color: ${confirmed ? '#4ade80' : '#cbd5e1'}; border-top: 1px solid #1e293b; padding-top: 5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
+            <span>${d.reason}</span>
+            ${confirmed ? `<span>SL: <b>${d.sl}</b> · TP: <b>${d.tp}</b></span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (cmdBtn) {
+      cmdBtn.textContent = activeSignals > 0 ? `⚡ Command (${activeSignals})` : '⚡ Command';
+    }
+  }
+
+  // ============================================================================
+  // 2. CHEF V6.4 INDICATOR MATH (10-BAR BREAKOUT + EMA + H1/H4 MTF)
+  // ============================================================================
+  function calcEMA(values, period) {
+    if (!values || values.length < period) return [];
+    const k = 2 / (period + 1);
+    let ema = values.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    const out = new Array(period - 1).fill(null);
+    out.push(ema);
+    for (let i = period; i < values.length; i++) {
+      ema = values[i] * k + ema * (1 - k);
+      out.push(ema);
+    }
+    return out;
+  }
+
+  function aggregateHTF(m15Bars, widthMs, nowMs) {
+    const groups = new Map();
+    for (const b of m15Bars) {
+      const openTs = Math.floor(b.ts / widthMs) * widthMs;
+      if (openTs + widthMs > nowMs) continue; // Only completed HTF bars
+      const arr = groups.get(openTs) || [];
+      arr.push(b);
+      groups.set(openTs, arr);
+    }
+    const slots = widthMs / 900000;
+    const result = [];
+    for (const [ts, arr] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+      if (arr.length === slots && arr.every((b, idx) => b.ts === ts + idx * 900000)) {
+        result.push({
+          ts,
+          open: arr[0].open,
+          high: Math.max(...arr.map(x => x.high)),
+          low: Math.min(...arr.map(x => x.low)),
+          close: arr[arr.length - 1].close,
+          volume: arr.reduce((s, x) => s + (x.volume || 0), 0)
+        });
+      }
+    }
+    return result;
+  }
+
+  function getTrend(bars) {
+    if (!bars || bars.length < 21) return 'WAIT';
+    const closes = bars.map(b => b.close);
+    const e9 = calcEMA(closes, 9).at(-1);
+    const e20 = calcEMA(closes, 20).at(-1);
+    const lastClose = closes.at(-1);
+    if (e9 == null || e20 == null) return 'WAIT';
+    if (lastClose > e9 && e9 > e20) return 'BULL';
+    if (lastClose < e9 && e9 < e20) return 'BEAR';
+    return 'WAIT';
+  }
+
+  function evaluateChefV64(symbol, closedM15Bars, formingOpenPrice, nowMs) {
+    if (!closedM15Bars || closedM15Bars.length < 219) {
+      return {
+        side: 'WAIT', status: 'WAIT', h1: 'WAIT', h4: 'WAIT', ema: 'WARMUP',
+        vol: '0.00x', body: '0%', reason: `Warmup (${closedM15Bars?.length || 0}/219 bars)`
+      };
+    }
+
+    const c1 = closedM15Bars.at(-1);            // Last closed M15 candle
+    const prior10 = closedM15Bars.slice(-11, -1); // Prior 10 completed candles
+
+    const rangeHigh = Math.max(...prior10.map(b => b.high));
+    const rangeLow  = Math.min(...prior10.map(b => b.low));
+
+    const isBuyBreakout  = c1.close > rangeHigh;
+    const isSellBreakout = c1.close < rangeLow;
+
+    const avgVol = prior10.reduce((s, b) => s + (b.volume || 0), 0) / 10;
+    const volMult = avgVol > 0 ? (c1.volume / avgVol) : 0;
+    const vol = `${volMult.toFixed(2)}x`;
+
+    const fullRange = c1.high - c1.low;
+    const bodyRatio = fullRange > 0 ? Math.abs(c1.close - c1.open) / fullRange : 0;
+    const body = `${(bodyRatio * 100).toFixed(1)}%`;
+
+    const closes = closedM15Bars.map(b => b.close);
+    const e9   = calcEMA(closes, 9).at(-1);
+    const e20  = calcEMA(closes, 20).at(-1);
+    const e100 = calcEMA(closes, 100).at(-1);
+    const e200 = calcEMA(closes, 200).at(-1);
+
+    const emaBull = e9 > e20 && e20 > e100 && e100 > e200;
+    const emaBear = e9 < e20 && e20 < e100 && e100 < e200;
+    const emaState = emaBull ? 'BULL' : emaBear ? 'BEAR' : 'MIXED';
+
+    const h1 = getTrend(aggregateHTF(closedM15Bars, 3600000, nowMs));
+    const h4 = getTrend(aggregateHTF(closedM15Bars, 14400000, nowMs));
+
+    if (!isBuyBreakout && !isSellBreakout) {
+      return { side: 'WAIT', status: 'WAIT', h1, h4, ema: emaState, vol, body, reason: 'Waiting for CLOSE outside 10-bar range' };
+    }
+
+    const dir = isBuyBreakout ? 'BUY' : 'SELL';
+
+    if (volMult < 1.5) {
+      return { side: 'WAIT', status: 'WAIT', h1, h4, ema: emaState, vol, body, reason: `${dir} BREAKOUT — VOLUME LOW` };
+    }
+    if (bodyRatio < 0.50) {
+      return { side: 'WAIT', status: 'WAIT', h1, h4, ema: emaState, vol, body, reason: `${dir} BREAKOUT — CANDLE WEAK • BODY ${body}` };
+    }
+    if ((dir === 'BUY' && !emaBull) || (dir === 'SELL' && !emaBear)) {
+      return { side: 'WAIT', status: 'WAIT', h1, h4, ema: emaState, vol, body, reason: `${dir} BREAKOUT — EMA FILTER WAITING` };
+    }
+
+    const mtfConfirmed = (dir === 'BUY' && h1 === 'BULL' && h4 === 'BULL') ||
+                         (dir === 'SELL' && h1 === 'BEAR' && h4 === 'BEAR');
+
+    if (!mtfConfirmed) {
+      return { side: dir, status: 'WAIT', h1, h4, ema: emaState, vol, body, reason: `${dir} BREAKOUT — MTF NOT CONFIRMED` };
+    }
+
+    const entry = Number(formingOpenPrice || c1.close);
+    const sign = dir === 'BUY' ? 1 : -1;
+    const sl = (entry - sign * (STOP_PIPS * PIP)).toFixed(5);
+    const tp = (entry + sign * (STOP_PIPS * TARGET_R * PIP)).toFixed(5);
+
+    return {
+      side: dir,
+      status: 'CONFIRMED',
+      h1,
+      h4,
+      ema: emaState,
+      vol,
+      body,
+      entry,
+      sl,
+      tp,
+      closedAtMs: c1.ts + 900000,
+      reason: `${dir} BREAKOUT + MTF CONFIRMED`
+    };
+  }
+
+  // ============================================================================
+  // 3. LIVE COINBASE M15 CANDLE FETCHER (300 CANDLES = WARMUP + H1/H4 READY)
+  // ============================================================================
+  async function fetchAndEvaluatePair(symbol) {
+    const productId = COINBASE_MAP[symbol];
+    const url = `https://coinbase.com{productId}/candles?granularity=900`;
+
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = await res.json();
+      if (!Array.isArray(raw) || raw.length < 220) return;
+
+      // Coinbase returns [time_sec, low, high, open, close, volume] newest first
+      const sorted = raw
+        .map(r => ({
+          ts: Number(r[0]) * 1000,
+          low: Number(r[1]),
+          high: Number(r[2]),
+          open: Number(r[3]),
+          close: Number(r[4]),
+          volume: Number(r[5])
+        }))
+        .sort((a, b) => a.ts - b.ts);
+
+      const nowMs = Date.now();
+      const currentSlotStart = Math.floor(nowMs / 900000) * 900000;
+
+      // Separate closed candles from the currently forming M15 candle
+      const closedBars = sorted.filter(b => b.ts < currentSlotStart);
+      const formingBar = sorted.find(b => b.ts === currentSlotStart) || sorted.at(-1);
+      const livePriceStr = Number(formingBar.close).toFixed(5);
+
+      // Update Live Feed drawer price elements if present
+      const feedIdMap = { XRPUSD: 'feedXRP', DOGEUSD: 'feedDOGE', XLMUSD: 'feedXLM' };
+      const feedEl = document.getElementById(feedIdMap[symbol]);
+      if (feedEl) feedEl.textContent = livePriceStr;
+
+      const evalResult = evaluateChefV64(symbol, closedBars, formingBar.open, nowMs);
+      Object.assign(cmdState[symbol], evalResult, { price: livePriceStr });
+      renderCommandCards();
+
+      // Dispatch confirmed signal once per closed M15 candle to local Liquid Brokers bridge
+      if (
+        evalResult.status === 'CONFIRMED' &&
+        lastDispatchedCloseMs[symbol] !== evalResult.closedAtMs
+      ) {
+        lastDispatchedCloseMs[symbol] = evalResult.closedAtMs;
+        fetch('http://127.0.0', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            symbol,
+            side: evalResult.side,
+            confirmed: true,
+            closedAtMs: evalResult.closedAtMs,
+            entryPrice: evalResult.entry,
+            stopPrice: Number(evalResult.sl),
+            targetPrice: Number(evalResult.tp)
+          })
+        }).catch(() => {});
+      }
+    } catch (err) {
+      cmdState[symbol].reason = `Feed retry (${err.message})`;
+      renderCommandCards();
+    }
+  }
+
+  async function scanAllPairs() {
+    await Promise.all(PAIRS.map(sym => fetchAndEvaluatePair(sym)));
+  }
+
+  // Poll local Liquid Brokers bridge status every 3s
+  setInterval(async () => {
+    try {
+      const res = await fetch('http://127.0.0');
+      if (!res.ok) return;
+      const status = await res.json();
+      const pill = document.getElementById('cmdBrokerPill');
+      if (pill && status.brokerConnected) {
+        pill.textContent = `BROKER: LIVE (${status.openPositions?.length || 0}/3)`;
+        pill.style.color = '#4ade80';
+        pill.style.borderColor = '#4ade80';
+        pill.style.background = 'rgba(74, 222, 128, 0.15)';
+      }
+    } catch (_) {}
+  }, 3000);
+
+  // Initial scan + refresh every 15 seconds
+  renderCommandCards();
+  scanAllPairs();
+  setInterval(scanAllPairs, 15000);
+})();
+</script>
+
 </body>
 </html>
 
