@@ -2418,7 +2418,32 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     }
   }
 
+    var dispatched = {};
   window.runChefV64Scan = function() {
+          var ev = evaluate(closed, forming.open, now);
+      Object.assign(state[sym], ev, { price: px });
+      paintCards();
+
+      var closeMs = closed[closed.length - 1].ts + 900000;
+      if (ev.status === 'CONFIRMED' && dispatched[sym] !== closeMs) {
+        dispatched[sym] = closeMs;
+        var sigUrl = ['http://127.0.0', '.1:8787/api/signal'].join('');
+        fetch(sigUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            symbol: sym,
+            side: ev.side,
+            confirmed: true,
+            closedAtMs: closeMs,
+            entryPrice: Number(forming.open),
+            stopPrice: Number(ev.sl),
+            targetPrice: Number(ev.tp)
+          })
+        }).catch(function() {});
+      }
+    } catch (e) {
+
     paintCards();
     PAIRS.forEach(loadPair);
   };
