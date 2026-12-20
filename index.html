@@ -1480,10 +1480,18 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
           '<span style="font-weight:800;font-size:12.5px;color:#c084fc;">⚡ CHEF V6.4 · COMMAND READOUT</span>' +
           '<button id="closeCommandBtn" type="button" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">✕</button>' +
         '</div>' +
-        '<div id="cmdPairsGrid" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;">' +
+                '<div id="cmdPairsGrid" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;">' +
           '<div style="padding:12px;background:#0f172a;border-radius:10px;font-size:11px;color:#94a3b8;">Scanning M15 candles...</div>' +
         '</div>' +
-        '<div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:8px 10px;font-size:10px;color:#94a3b8;">' +
+        '<div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:8px 10px;margin-bottom:8px;">' +
+          '<div style="font-size:10px;font-weight:800;color:#38bdf8;margin-bottom:5px;display:flex;justify-content:space-between;">' +
+            '<span>📡 LIVE EXECUTED ORDER LOG (UNLIMITED)</span>' +
+            '<span id="cmdExecCount" style="color:#4ade80;">0 SENT</span>' +
+          '</div>' +
+          '<div id="cmdOrderLog" style="max-height:110px;overflow-y:auto;font-size:10px;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;">' +
+            '<div style="color:#64748b;">No live orders triggered yet this session...</div>' +
+          '</div>' +
+        '</div>' +
           'GATES: <strong style="color:#e2e8f0;">10-BAR M15 · VOL ≥1.5x · BODY ≥50% · EMA 9/20/100/200 · H1+H4</strong> · ' +
            'RISK: <strong style="color:#4ade80;">30 PIP SL / 12R TP (UNLIMITED)</strong>' +
         '</div>';
@@ -2376,10 +2384,9 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     };
   }
 
-  async function loadPair(sym) {
+    async function loadPair(sym) {
     var cbUrl = ['https://', 'api.exchange.', 'coinbase.com', '/products/', CB_MAP[sym], '/candles?granularity=900'].join('');
     var krUrl = ['https://', 'api.', 'kraken.com', '/0/public/OHLC?pair=', KR_MAP[sym], '&interval=15'].join('');
-
     try {
       var sorted = [];
       try {
@@ -2412,13 +2419,53 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
       var ev = evaluate(closed, forming.open, now);
       Object.assign(state[sym], ev, { price: px });
       paintCards();
+
+      var closeMs = closed[closed.length - 1].ts + 900000;
+      if (ev.status === 'CONFIRMED' && dispatched[sym] !== closeMs) {
+        dispatched[sym] = closeMs;
+        var sigUrl = ['http://127.0.0', '.1:8787/api/signal'].join('');
+        fetch(sigUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            symbol: sym,
+            side: ev.side,
+            confirmed: true,
+            closedAtMs: closeMs,
+            entryPrice: Number(forming.open),
+            stopPrice: Number(ev.sl),
+            targetPrice: Number(ev.tp)
+          })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          var logEl = document.getElementById('cmdOrderLog');
+          var countEl = document.getElementById('cmdExecCount');
+          if (!logEl) return;
+          if (logEl.textContent.indexOf('No live orders') !== -1) logEl.innerHTML = '';
+
+          var nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          var ok = res && res.executed;
+          var oid = (res && res.brokerResponse && res.brokerResponse.orderId) ? ('#' + res.brokerResponse.orderId) : (res && res.dryRun ? 'DRY-RUN' : 'ERR');
+          var color = ok ? '#4ade80' : '#facc15';
+
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;background:#020617;padding:4px 7px;border-radius:6px;border-left:2px solid ' + color + ';';
+          row.innerHTML = '<span><strong style="color:' + color + ';">' + ev.side + ' ' + sym + '</strong> @ ' + px + ' (SL ' + ev.sl + ' / TP ' + ev.tp + ')</span>' +
+                          '<span style="color:#94a3b8;">' + oid + ' · ' + nowStr + '</span>';
+          logEl.prepend(row);
+
+          if (countEl) countEl.textContent = logEl.children.length + ' SENT';
+        })
+        .catch(function() {});
+      }
     } catch (e) {
       state[sym].reason = 'Retrying feed...';
       paintCards();
     }
   }
 
-    var dispatched = {};
+      var dispatched = {};
   window.runChefV64Scan = function() {
           var ev = evaluate(closed, forming.open, now);
       Object.assign(state[sym], ev, { price: px });
