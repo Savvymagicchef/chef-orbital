@@ -2519,13 +2519,15 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
       try { localStorage.setItem("chef_bridge_url", q); } catch (_) {}
       return q;
     }
-    try {
-      var saved = localStorage.getItem("chef_bridge_url");
-      if (saved) return saved;
-    } catch (_) {}
-    if (window.location.protocol.startsWith("http") && window.location.port === "8787") {
+    var h = window.location.hostname || "";
+    if (h.indexOf("cheforbital.com") !== -1 || h.indexOf("trycloudflare.com") !== -1 || window.location.port === "8787") {
+      try { localStorage.removeItem("chef_bridge_url"); } catch (_) {}
       return window.location.origin;
     }
+    try {
+      var saved = localStorage.getItem("chef_bridge_url");
+      if (saved && saved.indexOf("trycloudflare.com") === -1) return saved;
+    } catch (_) {}
     return ["http://127.0.0", ".1:8787"].join("");
   }
 
