@@ -2506,8 +2506,26 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 
 <script>
 (function() {
+  function getBridgeBase() {
+    var params = new URLSearchParams(window.location.search);
+    var q = params.get("bridge");
+    if (q) {
+      q = q.replace(/\/+$/, "");
+      try { localStorage.setItem("chef_bridge_url", q); } catch (_) {}
+      return q;
+    }
+    try {
+      var saved = localStorage.getItem("chef_bridge_url");
+      if (saved) return saved;
+    } catch (_) {}
+    if (window.location.protocol.startsWith("http") && window.location.port === "8787") {
+      return window.location.origin;
+    }
+    return ["http://127.0.0", ".1:8787"].join("");
+  }
+
   async function syncLiveAccountUI() {
-    var statusUrl = ["http://127.0.0", ".1:8787/api/status"].join("");
+    var statusUrl = getBridgeBase() + "/api/status";
     try {
       var res = await fetch(statusUrl);
       if (!res.ok) return;
