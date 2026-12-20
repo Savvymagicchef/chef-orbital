@@ -2503,6 +2503,63 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   setTimeout(window.runChefV64Scan, 300);
 })();
 </script>
+
+<script>
+(function() {
+  async function syncLiveAccountUI() {
+    var statusUrl = ["http://127.0.0", ".1:8787/api/status"].join("");
+    try {
+      var res = await fetch(statusUrl);
+      if (!res.ok) return;
+      var data = await res.json();
+
+      var macEl = document.getElementById("macPaper");
+      var botEl = document.getElementById("botStatus");
+      var crewEl = document.getElementById("crewStatus");
+      var vaultEl = document.getElementById("vaultBalance");
+
+      if (data.brokerConnected) {
+        if (macEl) {
+          macEl.textContent = "V6.4 LIVE · CONNECTED";
+          if (macEl.parentElement) macEl.parentElement.setAttribute("data-feed-state", "CURRENT");
+        }
+        if (botEl) {
+          var rPct = ((data.riskPct || 0.015) * 100).toFixed(1);
+          botEl.textContent = (data.liveTradingEnabled === false) ? "DRY-RUN" : ("ARMED (" + rPct + "% RISK)");
+          botEl.style.color = "#4ade80";
+        }
+        if (crewEl) {
+          crewEl.textContent = "SCANNING M15 LIVE (" + (data.openPositions ? data.openPositions.length : 0) + " OPEN)";
+          crewEl.style.color = "#4ade80";
+        }
+        var m0 = (data.metrics && Array.isArray(data.metrics.metrics) && data.metrics.metrics[0]) ? data.metrics.metrics[0] : {}; var eqVal = (data.equity !== undefined && data.equity !== null) ? Number(data.equity) : Number(m0.equity);
+        if (vaultEl && !isNaN(eqVal)) {
+          vaultEl.textContent = "$" + eqVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          var lbl = vaultEl.previousElementSibling;
+          if (lbl && data.account) lbl.textContent = "Vault · " + data.account.replace("default:", "");
+        }
+
+        // Sync autonomous background executions into Command Order Log
+        var logEl = document.getElementById("cmdOrderLog");
+        var countEl = document.getElementById("cmdExecCount");
+        if (logEl && Array.isArray(data.recentExecutions) && data.recentExecutions.length > 0) {
+          logEl.innerHTML = data.recentExecutions.map(function(ex) {
+            var oid = (ex.brokerResponse && ex.brokerResponse.orderId) ? ("#" + ex.brokerResponse.orderId) : "FILLED";
+            return "<div style=\"display:flex;justify-content:space-between;background:#020617;padding:4px 7px;border-radius:6px;border-left:2px solid #4ade80;\">" +
+              "<span><strong style=\"color:#4ade80;\">" + ex.side + " " + ex.symbol + "</strong> (" + ex.quantity + " units · SL " + ex.stopPrice + ")</span>" +
+              "<span style=\"color:#94a3b8;\">" + oid + " · " + ex.time + "</span>" +
+            "</div>";
+          }).join("");
+          if (countEl) countEl.textContent = data.recentExecutions.length + " SENT";
+        }
+      }
+    } catch (_) {}
+  }
+
+  setInterval(syncLiveAccountUI, 3000);
+  setTimeout(syncLiveAccountUI, 400);
+})();
+</script>
 </body>
 </html>
 
