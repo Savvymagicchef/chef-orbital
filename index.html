@@ -1493,7 +1493,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
           '</div>' +
         '</div>' +
           'GATES: <strong style="color:#e2e8f0;">10-BAR M15 · VOL ≥1.5x · BODY ≥50% · EMA 9/20/100/200 · H1+H4</strong> · ' +
-           'RISK: <strong style="color:#4ade80;">30 PIP SL / 12R TP (UNLIMITED)</strong>' +
+           'RISK: <strong style="color:#4ade80;">1.5x ATR SL / 3R TP (UNLIMITED)</strong>' +
         '</div>';
       document.body.appendChild(d);
 
@@ -2246,52 +2246,52 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 </script>
 <script>
 (function() {
-  var PAIRS = ['DOGEUSD', 'XRPUSD', 'XLMUSD'];
-  var CB_MAP = { DOGEUSD: 'DOGE-USD', XRPUSD: 'XRP-USD', XLMUSD: 'XLM-USD' };
-  var KR_MAP = { DOGEUSD: 'XDGUSD', XRPUSD: 'XXRPZUSD', XLMUSD: 'XXLMZUSD' };
-  var PIP = 0.0001;
+  var PAIRS = ["DOGEUSD", "XRPUSD", "XLMUSD"];
+  var CB_MAP = { DOGEUSD: "DOGE-USD", XRPUSD: "XRP-USD", XLMUSD: "XLM-USD" };
+  var KR_MAP = { DOGEUSD: "XDGUSD", XRPUSD: "XXRPZUSD", XLMUSD: "XXLMZUSD" };
+  var dispatched = {};
 
   var state = {
-    DOGEUSD: { side: 'WAIT', status: 'WAIT', h1: '--', h4: '--', ema: '--', vol: '0.00x', body: '0%', reason: 'Fetching M15...', sl: '--', tp: '--', price: '--' },
-    XRPUSD:  { side: 'WAIT', status: 'WAIT', h1: '--', h4: '--', ema: '--', vol: '0.00x', body: '0%', reason: 'Fetching M15...', sl: '--', tp: '--', price: '--' },
-    XLMUSD:  { side: 'WAIT', status: 'WAIT', h1: '--', h4: '--', ema: '--', vol: '0.00x', body: '0%', reason: 'Fetching M15...', sl: '--', tp: '--', price: '--' }
+    DOGEUSD: { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "--", vol: "0.00x", body: "0%", reason: "Fetching M15...", sl: "--", tp: "--", price: "--" },
+    XRPUSD:  { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "--", vol: "0.00x", body: "0%", reason: "Fetching M15...", sl: "--", tp: "--", price: "--" },
+    XLMUSD:  { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "--", vol: "0.00x", body: "0%", reason: "Fetching M15...", sl: "--", tp: "--", price: "--" }
   };
 
   function paintCards() {
-    var grid = document.getElementById('cmdPairsGrid');
+    var grid = document.getElementById("cmdPairsGrid");
     if (!grid) return;
 
     var active = 0;
     grid.innerHTML = PAIRS.map(function(sym) {
       var d = state[sym];
-      var ok = d.status === 'CONFIRMED';
+      var ok = d.status === "CONFIRMED";
       if (ok) active++;
-      var color = ok ? (d.side === 'BUY' ? '#4ade80' : '#c084fc') : '#94a3b8';
-      var bg = ok ? (d.side === 'BUY' ? 'rgba(74,222,128,0.18)' : 'rgba(192,132,252,0.18)') : 'rgba(148,163,184,0.12)';
+      var color = ok ? (d.side === "BUY" ? "#4ade80" : "#c084fc") : "#94a3b8";
+      var bg = ok ? (d.side === "BUY" ? "rgba(74,222,128,0.18)" : "rgba(192,132,252,0.18)") : "rgba(148,163,184,0.12)";
 
-      return '<div style="background:#0f172a;border:1px solid ' + (ok ? color : '#1e293b') + ';border-radius:12px;padding:10px 12px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-          '<div><span style="font-size:12.5px;font-weight:800;color:#f8fafc;">' + sym + '</span>' +
-          '<span style="font-size:11px;font-weight:700;color:#38bdf8;margin-left:6px;">' + d.price + '</span></div>' +
-          '<span style="font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:6px;color:' + color + ';background:' + bg + ';border:1px solid ' + color + ';">' +
-            (ok ? d.side + ' CONFIRMED' : d.side) +
-          '</span>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:10px;color:#94a3b8;margin-bottom:6px;">' +
-          '<div>H1/H4: <strong style="color:#f8fafc;">' + d.h1 + '/' + d.h4 + '</strong></div>' +
-          '<div>EMA: <strong style="color:#f8fafc;">' + d.ema + '</strong></div>' +
-          '<div>VOL: <strong style="color:#f8fafc;">' + d.vol + '</strong></div>' +
-          '<div>BODY: <strong style="color:#f8fafc;">' + d.body + '</strong></div>' +
-        '</div>' +
-        '<div style="font-size:10px;color:' + (ok ? '#4ade80' : '#cbd5e1') + ';border-top:1px solid #1e293b;padding-top:5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">' +
-          '<span>' + d.reason + '</span>' +
-          (ok ? '<span>SL: <b>' + d.sl + '</b> · TP: <b>' + d.tp + '</b></span>' : '') +
-        '</div>' +
-      '</div>';
-    }).join('');
+      return "<div style=\"background:#0f172a;border:1px solid " + (ok ? color : "#1e293b") + ";border-radius:12px;padding:10px 12px;\">" +
+        "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;\">" +
+          "<div><span style=\"font-size:12.5px;font-weight:800;color:#f8fafc;\">" + sym + "</span>" +
+          "<span style=\"font-size:11px;font-weight:700;color:#38bdf8;margin-left:6px;\">" + d.price + "</span></div>" +
+          "<span style=\"font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:6px;color:" + color + ";background:" + bg + ";border:1px solid " + color + ";\">" +
+            (ok ? d.side + " CONFIRMED" : d.side) +
+          "</span>" +
+        "</div>" +
+        "<div style=\"display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:10px;color:#94a3b8;margin-bottom:6px;\">" +
+          "<div>H1/H4: <strong style=\"color:#f8fafc;\">" + d.h1 + "/" + d.h4 + "</strong></div>" +
+          "<div>EMA: <strong style=\"color:#f8fafc;\">" + d.ema + "</strong></div>" +
+          "<div>VOL: <strong style=\"color:#f8fafc;\">" + d.vol + "</strong></div>" +
+          "<div>BODY: <strong style=\"color:#f8fafc;\">" + d.body + "</strong></div>" +
+        "</div>" +
+        "<div style=\"font-size:10px;color:" + (ok ? "#4ade80" : "#cbd5e1") + ";border-top:1px solid #1e293b;padding-top:5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;\">" +
+          "<span>" + d.reason + "</span>" +
+          (ok ? "<span>SL: <b>" + d.sl + "</b> · TP: <b>" + d.tp + "</b></span>" : "") +
+        "</div>" +
+      "</div>";
+    }).join("");
 
-    var btn = document.getElementById('toggleCommandBtn');
-    if (btn) btn.textContent = active > 0 ? '⚡ Command (' + active + ')' : '⚡ Command';
+    var btn = document.getElementById("toggleCommandBtn");
+    if (btn) btn.textContent = active > 0 ? "⚡ Command (" + active + ")" : "⚡ Command";
   }
 
   function ema(vals, p) {
@@ -2304,6 +2304,24 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     for (var j = p; j < vals.length; j++) {
       e = vals[j] * k + e * (1 - k);
       out.push(e);
+    }
+    return out;
+  }
+
+  function calcATR(bars, period) {
+    if (!bars || bars.length < period + 1) return [];
+    var trs = [];
+    for (var i = 1; i < bars.length; i++) {
+      var h = bars[i].high, l = bars[i].low, pc = bars[i - 1].close;
+      trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+    }
+    var sum = 0;
+    for (var j = 0; j < period; j++) sum += trs[j];
+    var atr = sum / period;
+    var out = [atr];
+    for (var k = period; k < trs.length; k++) {
+      atr = ((atr * (period - 1)) + trs[k]) / period;
+      out.push(atr);
     }
     return out;
   }
@@ -2326,19 +2344,19 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
         bars.push({ close: arr[arr.length - 1].close });
       }
     }
-    if (bars.length < 21) return 'WAIT';
+    if (bars.length < 21) return "WAIT";
     var closes = bars.map(function(x) { return x.close; });
     var e9 = ema(closes, 9).slice(-1)[0];
     var e20 = ema(closes, 20).slice(-1)[0];
     var last = closes[closes.length - 1];
-    if (last > e9 && e9 > e20) return 'BULL';
-    if (last < e9 && e9 < e20) return 'BEAR';
-    return 'WAIT';
+    if (last > e9 && e9 > e20) return "BULL";
+    if (last < e9 && e9 < e20) return "BEAR";
+    return "WAIT";
   }
 
   function evaluate(bars, openPx, nowMs) {
     if (!bars || bars.length < 219) {
-      return { side: 'WAIT', status: 'WAIT', h1: '--', h4: '--', ema: 'WARM', vol: '0.00x', body: '0%', reason: 'Warmup (' + (bars ? bars.length : 0) + '/219)' };
+      return { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "WARM", vol: "0.00x", body: "0%", reason: "Warmup (" + (bars ? bars.length : 0) + "/219)" };
     }
     var c1 = bars[bars.length - 1];
     var p10 = bars.slice(-11, -1);
@@ -2349,10 +2367,16 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     var sellBo = c1.close < lo;
     var avgVol = p10.reduce(function(s, b) { return s + b.volume; }, 0) / 10;
     var vMult = avgVol > 0 ? c1.volume / avgVol : 0;
-    var vol = vMult.toFixed(2) + 'x';
+    var vol = vMult.toFixed(2) + "x";
     var rng = c1.high - c1.low;
     var bRat = rng > 0 ? Math.abs(c1.close - c1.open) / rng : 0;
-    var body = (bRat * 100).toFixed(1) + '%';
+    var body = (bRat * 100).toFixed(1) + "%";
+
+    var atrSeries = calcATR(bars, 14);
+    var curATR = atrSeries[atrSeries.length - 1] || 0;
+    var recentATR = atrSeries.slice(-20);
+    var avgATR = recentATR.reduce(function(s, v) { return s + v; }, 0) / (recentATR.length || 1);
+    var atrExpanding = curATR >= avgATR;
 
     var closes = bars.map(function(b) { return b.close; });
     var e9 = ema(closes, 9).slice(-1)[0];
@@ -2361,32 +2385,37 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     var e200 = ema(closes, 200).slice(-1)[0];
     var eBull = e9 > e20 && e20 > e100 && e100 > e200;
     var eBear = e9 < e20 && e20 < e100 && e100 < e200;
-    var emaStr = eBull ? 'BULL' : (eBear ? 'BEAR' : 'MIX');
+    var emaStr = eBull ? "BULL" : (eBear ? "BEAR" : "MIX");
 
     var h1 = htfTrend(bars, 3600000, nowMs);
     var h4 = htfTrend(bars, 14400000, nowMs);
 
-    if (!buyBo && !sellBo) return { side: 'WAIT', status: 'WAIT', h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: 'Waiting for CLOSE outside 10-bar range' };
-    var dir = buyBo ? 'BUY' : 'SELL';
-    if (vMult < 1.5) return { side: 'WAIT', status: 'WAIT', h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + ' BREAKOUT — VOL LOW' };
-    if (bRat < 0.5) return { side: 'WAIT', status: 'WAIT', h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + ' BREAKOUT — BODY WEAK' };
-    if ((dir === 'BUY' && !eBull) || (dir === 'SELL' && !eBear)) return { side: 'WAIT', status: 'WAIT', h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + ' BREAKOUT — EMA WAITING' };
-    if (!((dir === 'BUY' && h1 === 'BULL' && h4 === 'BULL') || (dir === 'SELL' && h1 === 'BEAR' && h4 === 'BEAR'))) {
-      return { side: dir, status: 'WAIT', h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + ' BREAKOUT — MTF WAITING' };
+    if (!buyBo && !sellBo) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: "Waiting for CLOSE outside 10-bar range" };
+    var dir = buyBo ? "BUY" : "SELL";
+    if (vMult < 1.5) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — VOL LOW" };
+    if (bRat < 0.5) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — BODY WEAK" };
+    if (!atrExpanding) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — ATR CHOP FILTER" };
+    if ((dir === "BUY" && !eBull) || (dir === "SELL" && !eBear)) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — EMA WAITING" };
+    if (!((dir === "BUY" && h1 === "BULL" && h4 === "BULL") || (dir === "SELL" && h1 === "BEAR" && h4 === "BEAR"))) {
+      return { side: dir, status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — MTF WAITING" };
     }
+
     var entry = Number(openPx || c1.close);
-    var s = dir === 'BUY' ? 1 : -1;
+    var s = dir === "BUY" ? 1 : -1;
+    var slDist = curATR * 1.5;
+    var tpDist = slDist * 3.0;
+
     return {
-      side: dir, status: 'CONFIRMED', h1: h1, h4: h4, ema: emaStr, vol: vol, body: body,
-      sl: (entry - s * 30 * PIP).toFixed(5),
-      tp: (entry + s * 360 * PIP).toFixed(5),
-      reason: dir + ' BREAKOUT + MTF CONFIRMED'
+      side: dir, status: "CONFIRMED", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body,
+      sl: (entry - s * slDist).toFixed(5),
+      tp: (entry + s * tpDist).toFixed(5),
+      reason: dir + " BREAKOUT + ATR/MTF CONFIRMED"
     };
   }
 
-    async function loadPair(sym) {
-    var cbUrl = ['https://', 'api.exchange.', 'coinbase.com', '/products/', CB_MAP[sym], '/candles?granularity=900'].join('');
-    var krUrl = ['https://', 'api.', 'kraken.com', '/0/public/OHLC?pair=', KR_MAP[sym], '&interval=15'].join('');
+  async function loadPair(sym) {
+    var cbUrl = ["https://", "api.exchange.", "coinbase.com", "/products/", CB_MAP[sym], "/candles?granularity=900"].join("");
+    var krUrl = ["https://", "api.", "kraken.com", "/0/public/OHLC?pair=", KR_MAP[sym], "&interval=15"].join("");
     try {
       var sorted = [];
       try {
@@ -2404,7 +2433,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
       if (sorted.length < 220) {
         var r2 = await fetch(krUrl);
         var j2 = await r2.json();
-        var key = Object.keys(j2.result || {}).filter(function(k) { return k !== 'last'; })[0];
+        var key = Object.keys(j2.result || {}).filter(function(k) { return k !== "last"; })[0];
         sorted = (j2.result[key] || []).map(function(x) {
           return { ts: +x[0]*1000, open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[6] };
         }).sort(function(a, b) { return a.ts - b.ts; });
@@ -2421,12 +2450,12 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
       paintCards();
 
       var closeMs = closed[closed.length - 1].ts + 900000;
-      if (ev.status === 'CONFIRMED' && dispatched[sym] !== closeMs) {
+      if (ev.status === "CONFIRMED" && dispatched[sym] !== closeMs) {
         dispatched[sym] = closeMs;
-        var sigUrl = ['http://127.0.0', '.1:8787/api/signal'].join('');
+        var sigUrl = ["http://127.0.0", ".1:8787/api/signal"].join("");
         fetch(sigUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             symbol: sym,
             side: ev.side,
@@ -2439,68 +2468,41 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
         })
         .then(function(r) { return r.json(); })
         .then(function(res) {
-          var logEl = document.getElementById('cmdOrderLog');
-          var countEl = document.getElementById('cmdExecCount');
+          var logEl = document.getElementById("cmdOrderLog");
+          var countEl = document.getElementById("cmdExecCount");
           if (!logEl) return;
-          if (logEl.textContent.indexOf('No live orders') !== -1) logEl.innerHTML = '';
+          if (logEl.textContent.indexOf("No live orders") !== -1) logEl.innerHTML = "";
 
-          var nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          var nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           var ok = res && res.executed;
-          var oid = (res && res.brokerResponse && res.brokerResponse.orderId) ? ('#' + res.brokerResponse.orderId) : (res && res.dryRun ? 'DRY-RUN' : 'ERR');
-          var color = ok ? '#4ade80' : '#facc15';
+          var oid = (res && res.brokerResponse && res.brokerResponse.orderId) ? ("#" + res.brokerResponse.orderId) : (res && res.dryRun ? "DRY-RUN" : "ERR");
+          var color = ok ? "#4ade80" : "#facc15";
 
-          var row = document.createElement('div');
-          row.style.cssText = 'display:flex;justify-content:space-between;background:#020617;padding:4px 7px;border-radius:6px;border-left:2px solid ' + color + ';';
-          row.innerHTML = '<span><strong style="color:' + color + ';">' + ev.side + ' ' + sym + '</strong> @ ' + px + ' (SL ' + ev.sl + ' / TP ' + ev.tp + ')</span>' +
-                          '<span style="color:#94a3b8;">' + oid + ' · ' + nowStr + '</span>';
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;justify-content:space-between;background:#020617;padding:4px 7px;border-radius:6px;border-left:2px solid " + color + ";";
+          row.innerHTML = "<span><strong style=\"color:" + color + ";\">" + ev.side + " " + sym + "</strong> @ " + px + " (SL " + ev.sl + " / TP " + ev.tp + ")</span>" +
+                          "<span style=\"color:#94a3b8;\">" + oid + " · " + nowStr + "</span>";
           logEl.prepend(row);
 
-          if (countEl) countEl.textContent = logEl.children.length + ' SENT';
+          if (countEl) countEl.textContent = logEl.children.length + " SENT";
         })
         .catch(function() {});
       }
     } catch (e) {
-      state[sym].reason = 'Retrying feed...';
+      state[sym].reason = "Retrying feed...";
       paintCards();
     }
   }
 
-      var dispatched = {};
   window.runChefV64Scan = function() {
-          var ev = evaluate(closed, forming.open, now);
-      Object.assign(state[sym], ev, { price: px });
-      paintCards();
-
-      var closeMs = closed[closed.length - 1].ts + 900000;
-      if (ev.status === 'CONFIRMED' && dispatched[sym] !== closeMs) {
-        dispatched[sym] = closeMs;
-        var sigUrl = ['http://127.0.0', '.1:8787/api/signal'].join('');
-        fetch(sigUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            symbol: sym,
-            side: ev.side,
-            confirmed: true,
-            closedAtMs: closeMs,
-            entryPrice: Number(forming.open),
-            stopPrice: Number(ev.sl),
-            targetPrice: Number(ev.tp)
-          })
-        }).catch(function() {});
-      }
-    } catch (e) {
-
     paintCards();
     PAIRS.forEach(loadPair);
   };
 
   setInterval(window.runChefV64Scan, 15000);
-  setTimeout(window.runChefV64Scan, 500);
+  setTimeout(window.runChefV64Scan, 300);
 })();
 </script>
-
-
 </body>
 </html>
 
