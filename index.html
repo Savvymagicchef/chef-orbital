@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chef Orbital">
-<title>CHEF Orbital Trading Floor · Triple C's Standalone</title>
+<title>CHEF Orbital · Glass Radar</title>
 <style>
   :root {
     --space-bg: #020617;
@@ -335,7 +335,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V14_FORWARD_86_01">
+<meta name="chef-build" content="CCC_V16_GLASS_HOME_01">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -431,53 +431,228 @@ header { gap: 8px; flex-wrap: wrap; }
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-  <!-- ======================================================== -->
-<!-- 4. COMMAND PILL: CHEF V6.4 INDICATOR & SIGNALS DRAWER    -->
-<!-- ======================================================== -->
-<div id="commandDrawer" style="
-  display: none;
-  position: fixed;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
-  left: calc(env(safe-area-inset-left, 0px) + 10px);
-  right: calc(env(safe-area-inset-right, 0px) + 10px);
-  max-height: 62vh;
-  overflow-y: auto;
-  background: #080e18;
-  border: 1px solid #c084fc;
-  border-radius: 18px;
-  z-index: 9998;
-  padding: 14px;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.95);
-  color: #f1f5f9;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-">
-  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px;">
-    <span style="font-weight: 800; font-size: 12.5px; color: #c084fc; letter-spacing: 0.5px;">⚡ CHEF V6.4 · COMMAND READOUT</span>
-    <span id="cmdBrokerPill" style="font-size: 9px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: rgba(250, 204, 21, 0.15); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4);">BROKER: AWAITING API</span>
-  </div>
-
-  <!-- 3-PAIR SIGNAL CARDS -->
-  <div id="cmdPairsGrid" style="display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px;"></div>
-
-  <!-- V6.4 RULE & RISK FOOTER -->
-  <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 10px; font-size: 10px; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
-    <span>GATES: <strong style="color:#e2e8f0;">10-BAR M15 · VOL ≥1.5x · BODY ≥50% · EMA 9/20/100/200 · H1+H4</strong></span>
-    <span>RISK: <strong style="color:#4ade80;">30 PIP SL / 12R TP (MAX 3)</strong></span>
-  </div>
-</div>
-
 #cccActionDock {
   bottom: max(14px, calc(var(--ccc-safe-bottom) + 10px)) !important;
   padding-left: calc(var(--ccc-safe-left) + 10px) !important;
   padding-right: calc(var(--ccc-safe-right) + 10px) !important;
 }
 </style>
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="CHEF Floor">
+<style>
+#ccc-cockpit .ship{
+
+  --ink:light-dark(#f0f8ff,#edf8ff);--dim:light-dark(#afc3da,#abbed8);--aqua:#68ecff;--am:#ffd081;--pink:#ffa1b3;
+  --glint:color-mix(in srgb,var(--aqua) 45%,transparent);--wire:color-mix(in srgb,var(--aqua) 29%,#0c1a36);
+  --mono:"SFMono-Regular","Menlo","Consolas",monospace;
+  font:500 14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;
+  width:min(392px,100%);height:634px;margin:10px auto;position:relative;isolation:isolate;container-type:inline-size;
+  display:flex;flex-direction:column;padding:7px 10px 10px;overflow:hidden;
+  border:1px solid #355374;border-radius:28px;background:linear-gradient(145deg,#0f2038 0%,#020617 27%,#060a1c 71%,#101e35);
+  box-shadow:inset 0 1px 2px #86adca45,0 7px 22px #00021930;
+}
+#ccc-cockpit .ship,#ccc-cockpit .ship *{box-sizing:border-box}
+#ccc-cockpit .ship [hidden]{display:none!important}
+#ccc-cockpit .ship button,#ccc-cockpit .ship select{appearance:none;padding:0;background:none;border:0;font:inherit;color:inherit;margin:0;letter-spacing:inherit}
+#ccc-cockpit .ship :is(button,select):focus-visible{outline:2px solid #ffde9b;outline-offset:-3px}
+#ccc-cockpit .ship :is(h2,h3){font-family:inherit;color:inherit;margin:0}
+#ccc-cockpit .ship small,#ccc-cockpit .ship .footnote{font:650 10px/1.3 var(--mono);letter-spacing:.13em;color:var(--dim)}
+#ccc-cockpit .head{display:flex;align-items:center;min-height:54px;padding:0 0 0 8px;gap:3px}
+#ccc-cockpit .head small{display:block;color:var(--aqua);letter-spacing:.21em;font-size:10px}
+#ccc-cockpit .head h2{font-size:clamp(16px,5.1cqw,20px);font-weight:800;letter-spacing:.045em;text-transform:uppercase;line-height:1.35}
+#ccc-cockpit .head label{margin-left:auto;display:flex;position:relative;align-items:center}
+#ccc-cockpit .head label:before{content:"";position:absolute;inset:7px 0;background:#101e36;border:1px solid #2c4660;border-radius:8px}
+#ccc-cockpit .head select{font-size:12px;font-weight:600;position:relative;z-index:1;height:44px;padding:0 22px 0 10px;color:#d5e7ff}
+#ccc-cockpit .head svg,#ccc-cockpit nav svg,#ccc-cockpit .frames svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ccc-cockpit .head label svg{position:absolute;right:7px;color:var(--aqua)}
+#ccc-cockpit .ship .close{width:44px;height:44px;color:var(--dim);display:grid;place-items:center}
+#ccc-cockpit .beam{height:6px;margin:0 2px;background:linear-gradient(90deg,var(--wire),var(--aqua) 36%,#e0fcff 50%,var(--aqua) 64%,var(--wire));clip-path:polygon(0 0,33% 0,35% 67%,65% 67%,67% 0,100% 0,100% 20%,68% 20%,66% 100%,34% 100%,32% 20%,0 20%);position:relative;z-index:3}
+#ccc-cockpit .screen{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+#ccc-cockpit .space{position:relative;isolation:isolate;flex:1;display:flex;min-height:0;flex-direction:column;margin:-5px -10px 0;overflow:hidden;background:#030719}
+#ccc-cockpit .stars,#ccc-cockpit .planet,#ccc-cockpit .horizon{position:absolute;pointer-events:none;z-index:-2}
+#ccc-cockpit .stars{inset:0;background:linear-gradient(#04091b 0%,#04081840 26%,#04071640 55%,#030717 92%),var(--station) 7% top/303% auto no-repeat;opacity:.78}
+#ccc-cockpit .planet{width:116px;aspect-ratio:1;right:-33px;top:-19px;border-radius:50%;background:radial-gradient(ellipse at 68% 18%,#02051b 34%,#100e4777 70%,#7471ff 96%),repeating-linear-gradient(155deg,#2f409a,#9473b6 2%,#291862 4%,#352581 8%,#121557 15%);box-shadow:inset 5px -4px 11px #55d5ff, inset 5px -3px 2px #eafaff,0 0 18px #3a6bff;opacity:.72}
+#ccc-cockpit .planet div{position:absolute;inset:39% -32%;border-radius:100%;border-bottom:3px solid #a48ffa;box-shadow:0 5px 1px -3px #99caff,0 10px 3px -6px #635ca8;transform:rotate(-24deg);opacity:.8}
+#ccc-cockpit .horizon{top:71%;width:182%;left:-41%;height:114%;border-radius:100%;background:linear-gradient(#4389d5 0%,#0b2261 2%,#071535 7%,#03071a 22%);box-shadow:0 -2px 2px #c2f8ff,0 -5px 13px #137dff,0 -8px 45px #3188ff99;z-index:-1;opacity:.74}
+#ccc-cockpit .coordinates{height:44px;display:flex;align-items:center;padding:2px 18px 0;gap:8px;font-size:12px;color:#d6efff}
+#ccc-cockpit .coordinates strong{font-weight:800;font-size:15px;letter-spacing:.045em}
+#ccc-cockpit .coordinates span:first-of-type{border-radius:4px;padding:2px 5px;font:700 11px var(--mono);color:var(--aqua);background:#102a44}
+#ccc-cockpit .coordinates i{flex:1}
+#ccc-cockpit .pulse{width:6px;height:6px;background:#55ecc8;box-shadow:0 0 9px #48fff2;border-radius:50%}
+#ccc-cockpit .dial{flex:1;min-height:0;position:relative;display:grid;place-items:center;color:var(--aqua)}
+#ccc-cockpit .wings{width:100%;position:absolute;height:100%;opacity:.73}
+#ccc-cockpit .reactor{width:min(57cqw,205px);aspect-ratio:1;display:grid;place-items:center;position:absolute;isolation:isolate;background:radial-gradient(circle,#071320 10%,#15182a 39%,#392735 42%,#051227 45%,#0a293bce 53%,#0a173abe 59%,#09142955 65%,transparent 70%);border-radius:50%}
+#ccc-cockpit .sweep{position:absolute;inset:7%;background:conic-gradient(transparent 65%,var(--glint) 99%,#d2fcff 100%);border-radius:50%;mask-image:radial-gradient(transparent 50%,black 52%);animation:chef-sweep 8s linear infinite;z-index:-1}
+#ccc-cockpit .scope{width:100%;height:100%;position:absolute;filter:drop-shadow(0 0 3px var(--glint))}
+#ccc-cockpit .ring{transform-origin:center;animation:chef-sweep 32s linear infinite reverse}
+@keyframes chef-sweep{to{transform:rotate(360deg)}}
+#ccc-cockpit .side{position:absolute;text-align:center;display:grid;gap:5px;min-width:17%;top:50%;transform:translateY(-50%);background:#03091fcc;box-shadow:0 0 10px 3px #04091e;color:var(--ink);font-size:14px}
+#ccc-cockpit .side.left{left:4%}
+#ccc-cockpit .side.right{right:4%}
+#ccc-cockpit .side small{color:var(--aqua)}
+#ccc-cockpit .signal{text-align:center;position:relative;display:grid;place-items:center;gap:3px}
+#ccc-cockpit .signal small{font-size:clamp(9px,2.8cqw,10px);letter-spacing:.09em}
+#ccc-cockpit .signal strong{font:900 clamp(25px,8.4cqw,32px)/1.1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.035em;color:var(--am);text-shadow:0 0 20px #f7a53470}
+#ccc-cockpit .signal span{font:700 10px var(--mono);letter-spacing:.12em;color:var(--am)}
+#ccc-cockpit .readout{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;min-height:72px;gap:5px;padding:10px 9px 0;background:linear-gradient(transparent,#040819 76%)}
+#ccc-cockpit .reason{font-size:16px;letter-spacing:.005em}
+#ccc-cockpit .explain{color:#bed3ea;font-size:clamp(11.5px,3.5cqw,13px)}
+#ccc-cockpit .frames{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#ccc-cockpit .ship .frames button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 0;text-align:left;position:relative;isolation:isolate;background:#324563;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));padding:11px 3.2cqw;min-height:65px;color:var(--aqua)}
+#ccc-cockpit .frames button:before{content:"";position:absolute;inset:1px;clip-path:inherit;background:linear-gradient(135deg,#15233d,#091123);z-index:-1}
+#ccc-cockpit .ship .frames button[data-time=H4]{color:var(--pink)}
+#ccc-cockpit .ship .frames button[data-time=H1]{color:var(--am)}
+#ccc-cockpit .ship .frames button[aria-pressed=true]{background:currentColor}
+#ccc-cockpit .ship .frames button[aria-pressed=true]:before{background:linear-gradient(115deg,color-mix(in srgb,currentColor 18%,#07112a),#0a1629);box-shadow:inset 0 -3px currentColor}
+#ccc-cockpit .frames span{font:700 12px var(--mono);letter-spacing:.05em;color:#e5f2ff}
+#ccc-cockpit .frames svg{width:25px;height:15px}
+#ccc-cockpit .frames b{grid-column:1/-1;font-size:14px}
+#ccc-cockpit .quotes{display:grid;grid-template-columns:1fr .88fr 1fr;align-items:center;text-align:center;min-height:62px;background:linear-gradient(90deg,#0c1c36,#0d152a,#151936);border:1px solid #263d5e;border-radius:9px}
+#ccc-cockpit .quotes div{display:grid;gap:3px;font-size:clamp(15px,5cqw,19px)}
+#ccc-cockpit .quotes div+div{border-left:1px solid #304562}
+#ccc-cockpit .quotes div:nth-child(2) strong{font-size:clamp(14px,4.3cqw,16px);color:var(--aqua)}
+#ccc-cockpit .ship .footnote{display:flex;align-items:center;justify-content:center;gap:9px;height:31px;font-size:10px}
+#ccc-cockpit .footnote i{flex:1;height:1px;background:linear-gradient(to right,transparent,var(--wire))}
+#ccc-cockpit .footnote i:last-child{transform:rotate(180deg)}
+#ccc-cockpit .footnote em{width:3px;height:3px;background:var(--aqua);transform:rotate(45deg)}
+#ccc-cockpit .ship nav{display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(#101e33,#080f20);border-radius:10px 10px 19px 19px;border:1px solid #30435e;min-height:65px;padding:3px;gap:2px}
+#ccc-cockpit .ship nav button{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;min-width:0;font-size:clamp(10px,3.25cqw,12px);letter-spacing:-.015em;white-space:nowrap;color:#b3c3db;font-weight:650;border-radius:7px}
+#ccc-cockpit .ship nav button:first-child{border-bottom-left-radius:15px}
+#ccc-cockpit .ship nav button:last-child{border-bottom-right-radius:15px}
+#ccc-cockpit .ship nav button[aria-pressed=true]{background:linear-gradient(180deg,color-mix(in srgb,var(--aqua) 24%,#081534),#0a1b33);box-shadow:inset 0 0 0 1px var(--glint);color:var(--aqua)}
+#ccc-cockpit .ship nav button[aria-pressed=true]:after{content:"";height:2px;background:var(--aqua);border-radius:5px;position:absolute;top:0;left:23%;right:23%;box-shadow:0 0 9px var(--aqua)}
+#ccc-cockpit .ship nav svg{width:22px;height:22px}
+#ccc-cockpit .ship nav [aria-pressed=true] svg{filter:drop-shadow(0 0 4px var(--glint))}
+#ccc-cockpit .ship[data-stale=true] .pulse{background:var(--am);box-shadow:none}
+#ccc-cockpit .ship[data-stale=true] .frames svg{visibility:hidden}
+#ccc-cockpit .ship:is([data-motion=false],[data-stale=true]) :is(.sweep,.ring){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#ccc-cockpit .ship :is(.sweep,.ring){animation:none}}
+@container(max-width:310px){
+ #ccc-cockpit .coordinates{padding:0 12px;gap:6px;font-size:11px}
+ #ccc-cockpit .side{font-size:12px}
+ #ccc-cockpit .ship .frames button{padding:9px 7px}
+ #ccc-cockpit .frames b{font-size:13px}
+ #ccc-cockpit .ship nav button{font-size:10px}
+}
+#ccc-cockpit .ship{height:678px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;background:radial-gradient(ellipse at 20% 72%,#102f54,transparent 39%),radial-gradient(ellipse at 100% 70%,#291c51,transparent 50%),linear-gradient(145deg,#112440,#040719 35%,#090f27)}
+#ccc-cockpit .ship .head h2{font-size:clamp(15px,5.4cqw,21px);text-transform:none;letter-spacing:-.035em;line-height:1.2;font-weight:750}
+#ccc-cockpit .ship .head small{letter-spacing:.15em;margin-bottom:2px}
+#ccc-cockpit .head h2,#ccc-cockpit .ship .reason,#ccc-cockpit .ship .quotes strong,#ccc-cockpit .ship .signal strong{
+  background:linear-gradient(173deg,#faffff 13%,#deeeff 39%,#b2d5f5 54%,#f7fcff 77%,#bce6ff 95%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 0 #060b19) drop-shadow(0 0 7px #9bcfff45);letter-spacing:-.025em
+}
+#ccc-cockpit .ship .signal strong{background-image:linear-gradient(172deg,#fffbe6,#ffdda0 43%,#ffb955 57%,#fff2c6 85%);letter-spacing:.025em;text-shadow:none;filter:drop-shadow(0 0 12px #ffb74480)}
+#ccc-cockpit .ship .reactor{width:min(57cqw,185px)}
+#ccc-cockpit .ship .controls{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 7px 6px 13px;min-height:62px;border-radius:22px}
+#ccc-cockpit .ship .bot{display:grid;gap:3px}
+#ccc-cockpit .bot small{font:650 10px/1.3 -apple-system,sans-serif;letter-spacing:.08em;color:#bacce2}
+#ccc-cockpit .bot-state{font-size:14px;color:#ffb8b6;letter-spacing:-.015em;display:flex;align-items:center;gap:5px}
+#ccc-cockpit .bot-state:before{content:"";width:6px;height:6px;background:currentColor;border-radius:100%;box-shadow:0 0 9px currentColor}
+#ccc-cockpit .ship[data-armed=true] .bot-state{color:#7dffd2}
+#ccc-cockpit .ship[data-armed=true] .scope{color:#69ffcd}
+#ccc-cockpit .ship .actions{display:flex;gap:5px}
+#ccc-cockpit .actions button{height:45px;min-width:26.5cqw;display:flex;align-items:center;justify-content:center;gap:4px;font-size:clamp(12px,3.8cqw,14px);font-weight:700;letter-spacing:-.015em;border:1px solid #c3e6ff42;border-radius:17px;transition:box-shadow .2s,background-color .2s;background:linear-gradient(158deg,#ffffff2b,#88acd40d 52%,#fff1);box-shadow:inset 0 1px #ffffff45,0 3px 8px #04081c43}
+#ccc-cockpit .actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#ccc-cockpit .actions .arm{color:#87ffcf}
+#ccc-cockpit .actions .disarm{color:#ffb2b5}
+#ccc-cockpit .ship .actions button[aria-pressed=true]{border-color:color-mix(in srgb,currentColor 65%,transparent);background:linear-gradient(155deg,#fff4,transparent 48%,#fff1),color-mix(in srgb,currentColor 24%,#12172a);box-shadow:inset 0 1px 1px #ffffff65,inset 0 -2px 8px color-mix(in srgb,currentColor 20%,transparent),0 0 12px color-mix(in srgb,currentColor 18%,transparent)}
+#ccc-cockpit .ship .arm:disabled{opacity:.48}
+#ccc-cockpit .ship .controls,#ccc-cockpit .ship nav,#ccc-cockpit .ship .quotes,#ccc-cockpit .head label:before{
+  border:1px solid #accbed55;background:radial-gradient(ellipse at 7% 0%,#fbfdff17,transparent 48%),linear-gradient(139deg,#263e5a,#101d35 39%,#1a203b 73%,#2b3054);
+  box-shadow:inset 0 1px 1px #ffffff3b,inset 0 -1px 2px #a2d6ff29,0 5px 14px #01031044
+}
+#ccc-cockpit .ship .quotes{border-radius:19px;min-height:58px}
+#ccc-cockpit .ship .quotes div+div{border-color:#d1e4ff2b}
+#ccc-cockpit .ship nav{border-radius:24px;min-height:66px;padding:4px}
+#ccc-cockpit .ship nav button,#ccc-cockpit .ship nav button:first-child,#ccc-cockpit .ship nav button:last-child{border-radius:19px;transition:background .2s ease-out}
+#ccc-cockpit .ship nav button[aria-pressed=true]{background:linear-gradient(155deg,#f8ffff52,transparent 48%,#92daff32),color-mix(in srgb,var(--aqua) 15%,#0c162d);box-shadow:inset 0 1px 1px #fff9,inset 0 0 0 1px var(--glint),inset 0 -1px 5px var(--glint),0 3px 10px #010c25aa}
+#ccc-cockpit .ship nav button[aria-pressed=true]:after{top:1px;height:1px}
+#ccc-cockpit .ship .frames button{clip-path:none;background:#91afd359;border-radius:15px;min-height:60px;padding-block:8px;gap:3px}
+#ccc-cockpit .ship .frames button:before{border-radius:14px;background:linear-gradient(142deg,#2c4159,#101f36 51%,#1b2640);box-shadow:inset 0 1px 1px #fff4}
+#ccc-cockpit .ship .frames button[aria-pressed=true]:before{box-shadow:inset 0 1px 1px #fffa,inset 0 -2px 7px var(--glint);background:linear-gradient(155deg,#ffffff33,transparent 48%),color-mix(in srgb,currentColor 19%,#08132a)}
+#ccc-cockpit .ship .frames b{letter-spacing:-.01em}
+#ccc-cockpit .ship .head label:before{border-radius:20px}
+#ccc-cockpit .ship .head select{font-size:11.5px}
+@container(max-width:315px){
+ #ccc-cockpit .ship .head{padding-left:3px;gap:0}
+ #ccc-cockpit .ship .head h2{font-size:15px}
+ #ccc-cockpit .ship .controls{padding-left:8px}
+ #ccc-cockpit .ship .actions button{min-width:27cqw;gap:3px}
+ #ccc-cockpit .ship .actions svg{width:14px}
+ #ccc-cockpit .ship .bot-state{font-size:12px}
+}
+
+#ccc-cockpit .ship{
+ position:fixed;bottom:calc(10px + var(--ccc-safe-bottom));left:calc(8px + var(--ccc-safe-left));right:calc(8px + var(--ccc-safe-right));
+ width:auto;max-width:392px;height:auto;overflow:visible;z-index:9999;margin:auto;background:none;box-shadow:none;border:0;padding:0;color-scheme:dark
+}
+#ccc-cockpit .ship #cccActionDock{padding:4px!important;bottom:auto!important;height:66px}
+#ccc-cockpit .ship #commandDrawer{
+ position:absolute;bottom:calc(100% + 7px);display:flex;flex-direction:column;width:100%;padding:6px 10px 0;
+ background:radial-gradient(ellipse at top left,#203a56,#081125 36%,#080e21 72%,#182a45);
+ border:1px solid #547497;box-shadow:0 9px 38px #010719cf,inset 0 1px 2px #e8fbff5a;
+ height:596px;max-height:calc(100dvh - var(--ccc-safe-top) - var(--ccc-safe-bottom) - 93px);
+ overflow-y:auto;overscroll-behavior:contain;border-radius:26px
+}
+#ccc-cockpit .ship #commandDrawer .screen{min-height:470px}
+#ccc-cockpit .ship .beam,#ccc-cockpit .ship .footnote{flex-shrink:0}
+#ccc-cockpit .ship button,#ccc-cockpit .ship select{cursor:pointer;touch-action:manipulation}
+#ccc-cockpit .ship .frames button{color:var(--aqua)}
+#ccc-cockpit .ship .frames button[data-time=H4]{color:var(--swing,var(--dim))}
+#ccc-cockpit .ship .frames button[data-time=M15]{color:var(--am)}
+#ccc-cockpit .ship .signal strong{font-size:clamp(21px,6.7cqw,26px)}
+#ccc-cockpit .ship .signal span{letter-spacing:.03em}
+#ccc-cockpit .ship .reactor{width:min(53cqw,174px)}
+#ccc-cockpit .ship .readout{padding:4px 9px;min-height:65px}
+#ccc-cockpit .ship .reason{font-size:15px}
+#ccc-cockpit .ship .bot-state{color:#adcfe5}
+#ccc-cockpit .ship .actions button:disabled{opacity:.48;cursor:default}
+#ccc-cockpit .ship .bot small{font-size:9px}
+#ccc-cockpit .ship .head select{font-size:12px}
+#ccc-cockpit .ship .head label svg{pointer-events:none}
+#ccc-cockpit .ship .quotes small{font-size:9px}
+#ccc-cockpit .ship .quotes strong{font-size:clamp(14px,4.7cqw,18px)}
+#tradeLogDrawer,#chartDrawer{bottom:calc(var(--ccc-safe-bottom) + 83px)!important}
+#tradeLogDrawer{max-height:min(72dvh,620px,calc(100dvh - var(--ccc-safe-top) - var(--ccc-safe-bottom) - 100px))!important}
+#telemetryDrawer{max-height:calc(100dvh - var(--ccc-safe-top) - var(--ccc-safe-bottom) - 133px)!important}
+.app-container{padding-bottom:calc(85px + var(--ccc-safe-bottom))!important}
+@media(max-height:715px){#ccc-cockpit .ship .reactor{width:min(48cqw,144px)}}
+@media(max-height:450px){#ccc-cockpit .ship #commandDrawer .screen{flex:none;height:480px}}
+@media(max-height:500px){
+ .app-container{overflow-y:auto;overscroll-behavior:contain}
+ .app-container .stage-viewport{min-height:215px}
+}
+</style>
+<script>const glassPaper=(()=>{const state={};let draw;return {update(k,v){state[k]=v;draw?.()},bind(fn){draw=()=>fn(state)}}})();</script>
   <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
   <link rel="icon" type="image/png" href="data:image/png;base64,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">
-</head>
+<style>#ccc-cockpit .ship .switchView{display:flex;align-items:center;justify-content:space-between;border-radius:18px;min-height:60px;padding:8px 14px;color:#80f5ff;font-weight:700;font-size:15px;background:linear-gradient(145deg,#244461,#0e1a30 58%,#242649);border:1px solid #6395b3;box-shadow:inset 0 1px #ffffff36}
+#ccc-cockpit .ship .switchView span{color:#deecff;font-size:12px}
+#ccc-cockpit #macScan{display:flex;flex-direction:column;justify-content:space-between;gap:8px;flex:1;padding-top:10px}
+#ccc-cockpit .scanLine{display:flex;justify-content:space-between;padding:0 6px;font-size:13px;color:#8ef1fb}
+#ccc-cockpit .scanLine span{color:#ffdb89}
+#ccc-cockpit #scanCards{display:grid;gap:8px}
+#ccc-cockpit .scanCard{padding:10px 12px;border:1px solid #51718f;border-radius:17px;background:linear-gradient(152deg,#1e354f,#091525 55%,#14223c);box-shadow:inset 0 1px 1px #d9eeff33;display:grid;gap:6px}
+#ccc-cockpit .scanCard strong{font-size:15px;display:flex;justify-content:space-between}
+#ccc-cockpit .scanCard span{font-size:12px;color:#c5d9ec}
+#ccc-cockpit .scanCard strong span{color:#fbd693}
+#ccc-cockpit .scanCard[data-side=BUY] strong span{color:#7ef1b2}
+#ccc-cockpit .scanCard[data-side=SELL] strong span{color:#debaff}
+#ccc-cockpit .scanCard .scanStats{display:flex;justify-content:space-between;gap:4px;background:#06101fb3;border-radius:7px;padding:4px;font:600 11px/1.5 -apple-system,sans-serif}
+#ccc-cockpit .scanInfo{color:#c3d3e5;text-align:center;font-size:12px}
+#ccc-cockpit .ship #toRadar{justify-content:center;min-height:44px}
+</style><style>
+body.radar-home .app-container{visibility:hidden;opacity:0;pointer-events:none}
+body.radar-home #ccc-cockpit{position:fixed;inset:0;z-index:9999;isolation:isolate}
+body.radar-home,body.radar-home #ccc-cockpit{background:radial-gradient(ellipse at 32% 15%,#0a2948,transparent 58%),radial-gradient(ellipse at 91% 85%,#241544,transparent 50%),#020616}
+body.radar-home #ccc-cockpit .ship{max-width:460px;bottom:max(calc(10px + var(--ccc-safe-bottom)),calc((100dvh + var(--ccc-safe-bottom) - var(--ccc-safe-top) - 827px)/2))}
+body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh - var(--ccc-safe-top) - var(--ccc-safe-bottom) - 93px))}
+#ccc-cockpit .ship .homeFloor{width:auto;height:44px;display:flex;align-items:center;gap:4px;color:#b5e9ff;font-size:13px;font-weight:650;padding:0 6px}
+#ccc-cockpit .ship .homeFloor svg{width:14px;flex-shrink:0}
+#ccc-cockpit .ship .homeFloor:active{color:white}
+#ccc-cockpit .ship .head label{margin-right:4px}
+#ccc-cockpit .ship #scanLink{display:block;text-align:center;color:#96efff;padding:16px;border-radius:15px;background:#10223c}
+@media(max-width:355px){#ccc-cockpit .ship .homeFloor{font-size:11px;padding:0 1px}#ccc-cockpit .ship .head select{font-size:11px}}
+</style></head>
 <body>
 
 <div class="app-container">
@@ -567,7 +742,7 @@ header { gap: 8px; flex-wrap: wrap; }
 <script>
 (function (root) {
   'use strict';
-  const BUILD = 'CCC_V14_FORWARD_86_01';
+  const BUILD = 'CCC_V16_GLASS_HOME_01';
   const startedAt = new Date().toISOString();
   const events = [];
   let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
@@ -1075,7 +1250,7 @@ header { gap: 8px; flex-wrap: wrap; }
     cached={body:p.body,sig:p.sig,quote:q};
     return q;
   }
-  function state(label,current,reason){
+  function state(label,current,reason){glassPaper.update("price",current?last:null);
     if(feed.textContent!==label)feed.textContent=label;
     feed.title=reason;
     pill.dataset.feedState=current?'CURRENT':label.endsWith('WAITING')?'WAITING':'UNVERIFIED';
@@ -1095,7 +1270,7 @@ header { gap: 8px; flex-wrap: wrap; }
     const botFresh=transportOK&&recent(legacy?.updatedAt);
     const signalFresh=botFresh&&recent(legacy.signalAt);
     const botLabel=botFresh&&typeof legacy.botArmed==='boolean'?(legacy.botArmed?'ARMED':'DISARMED'):'UNKNOWN';
-    if(bot.textContent!==botLabel)bot.textContent=botLabel;
+    if(bot.textContent!=='DRY RUN')bot.textContent='DRY RUN';
     const signal=signalFresh&&['BUY','SELL','WAIT'].includes(legacy.signal)?legacy.signal:null;
     const symbol=signal&&root.CCCFlightEngine.normalize(legacy.signalSym||legacy.sym||'XRPUSD');
     if(signalSymbol&&symbol!==signalSymbol){root.ChefCosmicCrew.setMarketSignal(signalSymbol,'UNKNOWN');signalSymbol=null;}
@@ -1376,158 +1551,97 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 
 </script>
 <!-- ======================================================== -->
-<!-- UNIFIED THREE-PILL DOCK (CENTERED & BALANCED)            -->
+<!-- GLASS RADAR            -->
 <!-- ======================================================== -->
-<div id="cccActionDock" style="
-  position: fixed;
-  bottom: 14px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  z-index: 9999;
-  pointer-events: none;
-">
-  <!-- 1. LIVE FEED BUTTON -->
-  <button id="toggleTelemetryBtn" style="
-    pointer-events: auto;
-    flex: 1;
-    max-width: 96px;
-    background: linear-gradient(135deg, #1e293b, #0f172a);
-    color: #4ade80;
-    border: 1px solid #4ade80;
-    border-radius: 20px;
-    padding: 8px 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(74, 222, 128, 0.25);
-    cursor: pointer;
-    white-space: nowrap;
-    text-align: center;
-  ">🔥 Live Feed</button>
-
-  <!-- 2. TRADE LOG BUTTON -->
-  <button id="toggleTradeLogBtn" style="
-    pointer-events: auto;
-    flex: 1;
-    max-width: 96px;
-    background: linear-gradient(135deg, #1e293b, #0f172a);
-    color: #facc15;
-    border: 1px solid #facc15;
-    border-radius: 20px;
-    padding: 8px 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(250, 204, 21, 0.25);
-    cursor: pointer;
-    white-space: nowrap;
-    text-align: center;
-  ">📋 Trade Log</button>
-
-  <!-- 3. VIEW CHART BUTTON -->
-  <button id="toggleChartBtn" style="
-    pointer-events: auto;
-    flex: 1;
-    max-width: 96px;
-    background: linear-gradient(135deg, #1e293b, #0f172a);
-    color: #38bdf8;
-    border: 1px solid #38bdf8;
-    border-radius: 20px;
-    padding: 8px 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
-    cursor: pointer;
-    white-space: nowrap;
-    text-align: center;
-  ">📈 View Chart</button>
-
-    <!-- 4. COMMAND BUTTON -->
-  <button id="toggleCommandBtn" type="button" style="
-    pointer-events: auto;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: rgba(192, 132, 252, 0.35);
-    flex: 1;
-    max-width: 96px;
-    background: linear-gradient(135deg, #1e293b, #0f172a);
-    color: #c084fc;
-    border: 1px solid #c084fc;
-    border-radius: 20px;
-    padding: 8px 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(192, 132, 252, 0.25);
-    cursor: pointer;
-    white-space: nowrap;
-    text-align: center;
-  ">⚡ Command</button>
-   </div>
-   <script>
-(function() {
-  function openOrToggleCommand(e) {
-    if (e) { e.preventDefault(); e.stopPropagation(); }
-
-    ['telemetryDrawer', 'tradeLogDrawer', 'chartDrawer'].forEach(function(id) {
-      var el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    });
-
-    var d = document.getElementById('commandDrawer');
-    if (!d) {
-      d = document.createElement('div');
-      d.id = 'commandDrawer';
-      d.style.cssText = 'display:none;position:fixed;bottom:72px;left:10px;right:10px;max-height:65vh;overflow-y:auto;background:#080e18;border:2px solid #c084fc;border-radius:18px;z-index:2147483647;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,0.95);color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,sans-serif;';
-      d.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:10px;">' +
-          '<span style="font-weight:800;font-size:12.5px;color:#c084fc;">⚡ CHEF V6.4 · COMMAND READOUT</span>' +
-          '<button id="closeCommandBtn" type="button" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">✕</button>' +
-        '</div>' +
-                '<div id="cmdPairsGrid" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;">' +
-          '<div style="padding:12px;background:#0f172a;border-radius:10px;font-size:11px;color:#94a3b8;">Scanning M15 candles...</div>' +
-        '</div>' +
-        '<div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:8px 10px;margin-bottom:8px;">' +
-          '<div style="font-size:10px;font-weight:800;color:#38bdf8;margin-bottom:5px;display:flex;justify-content:space-between;">' +
-            '<span>📡 LIVE EXECUTED ORDER LOG (UNLIMITED)</span>' +
-            '<span id="cmdExecCount" style="color:#4ade80;">0 SENT</span>' +
-          '</div>' +
-          '<div id="cmdOrderLog" style="max-height:110px;overflow-y:auto;font-size:10px;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;">' +
-            '<div style="color:#64748b;">No live orders triggered yet this session...</div>' +
-          '</div>' +
-        '</div>' +
-          'GATES: <strong style="color:#e2e8f0;">10-BAR M15 · VOL ≥1.5x · BODY ≥50% · EMA 9/20/100/200 · H1+H4</strong> · ' +
-           'RISK: <strong style="color:#4ade80;">1.5x ATR SL / 3R TP (UNLIMITED)</strong>' +
-        '</div>';
-      document.body.appendChild(d);
-
-      var closeBtn = document.getElementById('closeCommandBtn');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', function() { d.style.display = 'none'; });
-      }
-    }
-
-    var isOpen = d.style.display === 'block';
-    d.style.display = isOpen ? 'none' : 'block';
-    if (!isOpen && typeof window.runChefV64Scan === 'function') {
-      window.runChefV64Scan();
-    }
-  }
-
-  var btn = document.getElementById('toggleCommandBtn');
-  if (btn) {
-    btn.addEventListener('click', openOrToggleCommand);
-    btn.addEventListener('touchend', openOrToggleCommand, { passive: false });
-  }
-})();
-</script>
-
-
-<!-- ======================================================== -->
-<!-- 2. LEFT PILL: FIREBASE LIVE TELEMETRY MONITOR            -->
-<!-- ======================================================== -->
-
+<div id="ccc-cockpit">
+  <article class="ship" data-page="command">
+    <section id="commandDrawer" hidden aria-label="Glass Radar"><div class="head">
+      <div><small>CHEF ORBITAL</small><h2>Glass Radar</h2></div>
+      <label><select aria-label="Panel mode"><option value="paper">8R / 6R</option><option value="scan">M15 Scan</option><option value="preview">Preview</option></select>
+      <svg viewBox="0 0 12 8" width="11" height="8" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg></label>
+      <button type="button" class="close homeFloor" aria-label="Trading floor">Floor<svg viewBox="0 0 16 16" height="14" aria-hidden="true"><path d="M3 5l5 5 5-5"/></svg></button>
+    </div>
+    <div class="beam" aria-hidden="true"></div>
+    <div id="macScan" hidden>
+<div class="scanLine"><b>M15 · DRY RUN</b><span id="scanCount">Connecting…</span></div>
+<div id="scanCards"></div>
+<div class="scanInfo">1.5 × ATR stop · 3R target · One per symbol<br>Signals use public candles. No broker orders.</div>
+<button type="button" class="switchView" id="toRadar">Back to XRP · 8R / 6R</button>
+</div>
+<div class="screen" data-view="command">
+      <div class="space">
+        <div class="stars"></div>
+        <div class="planet" aria-hidden="true"><div></div></div>
+        <div class="horizon" aria-hidden="true"></div>
+        <div class="coordinates"><strong>XRPUSD</strong><span>8R / 6R</span><i></i><em class="pulse"></em><span data-val="link">—</span></div>
+        <div class="dial">
+          <svg class="wings" aria-hidden="true" viewBox="0 0 380 200" preserveAspectRatio="none">
+            <g stroke="currentColor" fill="none" stroke-width=".9">
+              <path opacity=".56" d="M0 57h43l16 16h34m-93 70h43l16-16h34M380 57h-43l-16 16h-34m93 70h-43l-16-16h-34"/>
+              <path d="M0 60h33m-33 80h33m347-80h-33m33 80h-33" stroke-width="2"/>
+              <path opacity=".55" stroke-dasharray="1 4" d="M0 99h101m178 0h101M70 16h240M70 184h240"/>
+              <path d="M70 100h14m212 0h14M44 26h16m-8-8v16M336 26h-16m8-8v16"/>
+              <path opacity=".7" d="m22 168 5-6m0 6 5-6m0 6 5-6m326 6-5-6m0 6-5-6m0 6-5-6" stroke-width="2"/>
+            </g>
+          </svg>
+          <div class="side left"><small>CLOSED</small><b data-val="vol">—</b></div>
+          <div class="reactor">
+            <div class="sweep"></div>
+            <svg class="scope" viewBox="0 0 220 220" aria-hidden="true">
+              <g fill="none" stroke="currentColor">
+                <circle cx="110" cy="110" r="102" stroke-opacity=".33"/>
+                <circle cx="110" cy="110" r="97" stroke-width="5" stroke-dasharray=".95 4.13" opacity=".82"/>
+                <circle cx="110" cy="110" r="89" stroke-width="1" opacity=".75"/>
+                <circle class="ring" cx="110" cy="110" r="85" stroke-width="3" stroke-dasharray="55 7 10 6 46 9" opacity=".95"/>
+                <circle cx="110" cy="110" r="76" stroke-width="5" stroke-opacity=".25"/>
+                <circle cx="110" cy="110" r="76" stroke-width="5" stroke-dasharray="1 3" opacity=".8"/>
+                <circle cx="110" cy="110" r="67" stroke="#ffc673" stroke-width="1.6" stroke-dasharray="100 6" opacity=".9"/>
+                <path d="M12 86 4 93v34l8 7M208 86l8 7v34l-8 7M34 43l8-9m136 0 8 9M58 18 81 6h21m60 12L139 6h-21M58 202l23 12h21m60-12-23 12h-21" stroke-width="1.6"/>
+                <path d="M9 110h36m130 0h36M110 8v32m0 140v32"/>
+                <path d="m18 66 9 4m166 0 9-4m0 88-9-4m-166 0-9 4M42 110h5m126 0h5" stroke-width="3"/>
+              </g>
+              <path fill="#ffcf70" d="m104 13 6 8 6-8zM104 207l6-8 6 8zM17 105l8 5-8 5zm186 0-8 5 8 5z"/>
+            </svg>
+            <div class="signal"><small>XRP PAPER</small><strong data-val="signal">—</strong><span data-val="range">—</span></div>
+          </div>
+          <div class="side right"><small>GAPS</small><b data-val="ema">—</b></div>
+        </div>
+        <div class="readout" aria-live="polite"><strong class="reason"></strong><span class="explain"></span></div>
+      </div>
+      <button class="switchView" id="toScan" type="button"><b>M15 scanner</b><span>DOGE · XRP · XLM &nbsp; ›</span></button>
+<div class="controls" hidden>
+        <div class="bot" aria-live="polite"><small>BOT PREVIEW</small><b class="bot-state">Disarmed</b></div>
+        <div class="actions" role="group" aria-label="Sample paper bot only">
+          <button type="button" class="arm" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v8m-4-5a7 7 0 1 0 8 0"/></svg>Arm Bot</button>
+          <button type="button" class="disarm" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="2"/></svg>Disarm</button>
+        </div>
+      </div>
+      <div class="frames" aria-label="Timeframe detail">
+        <button type="button" data-time="H4">
+          <span>H4</span><svg viewBox="0 0 28 15"><path d="m17 4 4 4-4 4"/></svg><b data-val="four">—</b>
+        </button>
+        <button type="button" data-time="M15">
+          <span>M15</span><svg viewBox="0 0 28 15"><path d="m17 4 4 4-4 4"/></svg><b data-val="one">—</b>
+        </button>
+        <button type="button" data-time="M5">
+          <span>M5</span><svg viewBox="0 0 28 15"><path d="m17 4 4 4-4 4"/></svg><b data-val="quarter">—</b>
+        </button>
+      </div>
+      <div class="quotes">
+        <div><small>XRP BID</small><strong data-val="bid">—</strong></div>
+        <div><small>BID AGE</small><strong data-val="spread">—</strong></div>
+        <div><small>V6.4 OPEN</small><strong data-val="ask">—</strong></div>
+      </div>
+    </div>
+    <div class="footnote"><i></i><span>READ ONLY</span><em></em>NO ORDERS<i></i></div>
+    </section><nav id="cccActionDock" aria-label="Chef Orbital">
+      <button type="button" data-dest="feed" id="toggleTelemetryBtn"><svg viewBox="0 0 24 24"><path d="M5 4a11 11 0 0 0 0 16M19 4a11 11 0 0 1 0 16M8.5 7.5a6 6 0 0 0 0 9m7-9a6 6 0 0 1 0 9"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>Live Feed</button>
+      <button type="button" data-dest="log" id="toggleTradeLogBtn"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM9 9h6m-6 4h6m-6 4h4"/></svg>Trade Log</button>
+      <button type="button" data-dest="chart" id="toggleChartBtn"><svg viewBox="0 0 24 24"><path d="M5 5v3m0 7v4M3 8h4v7H3zM12 2v3m0 7v5m-2-12h4v7h-4zM19 8v4m0 6v4m-2-10h4v6h-4z"/></svg>View Chart</button>
+      <button type="button" data-dest="command" id="toggleCommandBtn"><svg viewBox="0 0 24 24"><path d="M12 1 22 6.5v11L12 23 2 17.5v-11zM6 15l6-9 6 9-6-2zM10 17h4"/></svg>Command</button>
+    </nav>
+  </article>
+</div><span hidden id="telemetryStatusText"></span>
 <div id="telemetryDrawer" style="
   display: none;
   position: fixed;
@@ -1615,6 +1729,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     border-radius: 4px;
   }
 </style>
+
 
 <div id="tradeLogDrawer" style="
   display: none;
@@ -1720,7 +1835,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 </div>
 <!-- 4. RIGHT PILL: MULTI-PAIR COINBASE USD CHART DRAWER      -->
 <!-- ======================================================== -->
-  
+
 <div id="chartDrawer" style="
   display: none;
   position: fixed;
@@ -1754,21 +1869,6 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 <!-- 5. STREAM PIPELINE, DRAWER CONTROLLERS & LOG ENGINE      -->
 <!-- ======================================================== -->
 <script>
-  // Drawer controllers
-  const chartBtn = document.getElementById('toggleChartBtn');
-  const chartDrawer = document.getElementById('chartDrawer');
-  if (chartBtn && chartDrawer) {
-    chartBtn.onclick = () => {
-      const open = chartDrawer.style.display === 'flex';
-      chartDrawer.style.display = open ? 'none' : 'flex';
-      chartBtn.textContent = open ? '📈 View Chart' : '✖ Close Chart';
-      if (!open) {
-        if (telemDrawer) telemDrawer.style.display = 'none';
-        if (tradeDrawer) tradeDrawer.style.display = 'none';
-      }
-    };
-  }
-
   function switchChart(pair) {
     const frame = document.getElementById('tradingFrame');
     if (frame) {
@@ -1776,34 +1876,145 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     }
   }
 
-  const telemBtn = document.getElementById('toggleTelemetryBtn');
-  const telemDrawer = document.getElementById('telemetryDrawer');
-  if (telemBtn && telemDrawer) {
-    telemBtn.onclick = () => {
-      const open = telemDrawer.style.display === 'block';
-      telemDrawer.style.display = open ? 'none' : 'block';
-      if (!open) {
-        if (chartDrawer) chartDrawer.style.display = 'none';
-        if (tradeDrawer) tradeDrawer.style.display = 'none';
-      }
-    };
+  
+(()=>{
+ const byId=id=>document.getElementById(id),ship=document.querySelector('#ccc-cockpit .ship');
+ const drawer=byId('commandDrawer'),q=s=>ship.querySelector(s),mode=q('select');
+ const fields=Object.fromEntries([...ship.querySelectorAll('[data-val]')].map(el=>[el.dataset.val,el]));
+ const panels={command:drawer,chart:byId('chartDrawer'),feed:byId('telemetryDrawer'),log:byId('tradeLogDrawer')};
+ const tabs=[...ship.querySelectorAll('[data-dest]')],frames=[...ship.querySelectorAll('[data-time]')];
+ const set=(e,v)=>{const t=String(v??'—');if(e.textContent!==t)e.textContent=t};
+ const fresh=(t,ms)=>Number.isSafeInteger(t)&&t>0&&Date.now()-t<=ms&&t<=Date.now()+5000;
+ const timerLabel=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ let page,detail='',armed=false,refresh,clock;
+ function draw({trial,mac,price}){
+  if(drawer.hidden||document.hidden)return;
+  const preview=mode.value==='preview';
+  const scan=mode.value==='scan';
+  q('#macScan').hidden=!scan;
+  q('.screen').hidden=scan;
+  q('#toScan').hidden=preview;
+  q('.controls').hidden=!preview;
+  if(scan) updateScan();
+  const d=trial&&fresh(trial.at,trial.state==='WATCHING'?45000:15000)?trial:null;
+  const portfolio=fresh(mac?.at,45000)&&fresh(mac?.v64?.at,60000)?mac:null;
+  const v=portfolio?.xrp?.vol,vol=fresh(v?.t,900000)&&Number.isFinite(v.ewma)?(100*v.ewma).toFixed(2)+'%':null;
+  const bid=fresh(price?.at,15000)&&Number.isFinite(price?.bid)?price:null;
+  const bar=fresh(d?.bar,330000),leg=d?.leg,waiting=d?.state==='WATCHING',gap=d?.open?.gap;
+  const state={OPEN:'OPEN',SETUP:'SETUP',WAIT_QUOTE:'QUOTE DUE',WATCHING:'SCANNING'}[d?.state];
+  const values={link:!d?'Trial offline':gap?'Quote gap':!bar?'M5 delayed':'Mac paper trial',vol:d?.count,ema:d?.gaps,
+    signal:!d?'—':waiting?(bar?'WAIT':'LAG'):d.side,range:!d?'NO DATA':gap?'GAP':!bar?'M5 LATE':state,
+    four:leg==='UP'?'Up swing':leg==='DOWN'?'Down swing':null,one:vol,quarter:bar?timerLabel(d.bar):null,
+    bid:bid?.bid.toFixed(5),spread:bid?Math.max(0,Math.floor((Date.now()-bid.at)/1000))+'s':null,
+    ask:portfolio?.v64.open.filter(o=>o.state==='OPEN').length};
+  for(const [k,val] of Object.entries(values))set(fields[k],val);
+  ship.dataset.stale=String(!d||!bar||!!gap);
+  ship.style.setProperty('--swing',leg==='UP'?'#87ffcf':leg==='DOWN'?'#ffa1b3':'#bfd6ee');
+  const info={
+   H4:['H4 market structure',leg?'Swing at the last M15 review. A swing alone cannot open a trade.':'Waiting for a signed H4 swing.'],
+   M15:['M15 volatility',vol?'XRP volatility estimate (EWMA). It measures movement size, not direction.':'Waiting for a fresh volatility estimate.'],
+   M5:['Last M5 close',bar?'Local time of the last five-minute bar reviewed by the paper trial.':'Waiting for a recent five-minute close.']
+  };
+  let copy=info[detail]||(!d?['Waiting for the Mac','No fresh signed 8R / 6R update. The bid has a separate feed.']:
+    gap?['Quote coverage interrupted','This position has a gap and will be excluded from verified results.']:
+    !bar?['M5 data delayed','Waiting for the next current five-minute candle.']:
+    d.open?['Paper '+d.side+' · '+(d.side==='BUY'?'8R':'6R'),'Entry '+d.open.entry.toFixed(5)+' · Stop '+d.open.stop.toFixed(5)+' · Target '+d.open.target.toFixed(5)]:
+    ['XRP paper trial · '+(waiting?'Watching':d.state==='SETUP'?'Setup':'Awaiting quote'),'BUY 8R · SELL 6R · 30 pip stop']);
+  if(preview)copy=['Preview · '+(armed?'Armed':'Disarmed'),'Buttons only change this preview. Mac data stays read-only.'];
+  set(q('.reason'),copy[0]);set(q('.explain'),copy[1]);
+  set(q('.bot-state'),preview?(armed?'Armed':'Disarmed'):'View only');
+  set(q('.footnote span'),preview?'PREVIEW ONLY':'PAPER · READ ONLY');
+  ship.dataset.armed=String(armed);
+  for(const el of frames)el.setAttribute('aria-pressed',String(el.dataset.time===detail));
+  for(const el of ship.querySelectorAll('.actions button')){
+   el.disabled=!preview;el.setAttribute('aria-pressed',String(preview && (el===q('.arm') ? armed : !armed)));
   }
+ }
+ glassPaper.bind(s=>{refresh=()=>draw(s);refresh()});
+ glassPaper.update('ready',true);
+ function switchTo(name){
+   clearInterval(clock);page=name;
+   document.body.classList.toggle('radar-home',name==='command');armed=false;detail='';mode.value='paper';
+   for(const tab of tabs){
+     const k=tab.dataset.dest,p=panels[k],on=k===name;
+     tab.setAttribute('aria-controls',p.id);tab.setAttribute('aria-pressed',String(on));tab.setAttribute('aria-expanded',String(on));
+     if(k==='command')p.hidden=!on;
+     else p.style.display=on?(k==='chart'?'flex':'block'):'none';
+   }
+   if(name==='command'){
+     if(!drawer.style.getPropertyValue('--station'))drawer.style.setProperty('--station','url("'+byId('stationBackground').src+'")');
+     drawer.scrollTop=0;refresh();clock=setInterval(refresh,1000);
+   }
+ }
+ tabs.forEach(t=>t.onclick=()=>switchTo(page===t.dataset.dest?null:t.dataset.dest));
+ q('.close').onclick=()=>{switchTo(null);byId('toggleCommandBtn').focus()};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&page)switchTo(null)});
+  let scanPending=false,scanTime=0,lastScan;
+ function showScan(data) {
+   const grid=q('#scanCards'),now=Date.now();
+   const slots=data?.paperSlots||{};
+   set(q('#scanCount'),data?Object.keys(slots).length+' / 3 slots used':'Feed unavailable');
+   const cards=['DOGEUSD','XRPUSD','XLMUSD'].map(sym=>{
+     const r=data?.latestScan?.[sym];
+     const valid=r&&fresh(r.observed,60000)&&r.bar===Math.floor(now/900000)*900000&&r.completeH4>=21;
+     const card=document.createElement('div');card.className='scanCard';
+     const line=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;card.append(el);return el};
+     const title=line('strong',sym+(valid?' · Close '+Number(r.price).toFixed(5):''));
+     const status=document.createElement('span');title.append(status);
+     card.dataset.side=valid&&r.status==='CONFIRMED'?r.side:'WAIT';
+     status.textContent=valid?(slots[sym]?'Paper · '+slots[sym]:card.dataset.side):'Unavailable';
+     if(!valid){line('span','Awaiting fresh, complete M15 history');return card}
+     const stats=line('div','');stats.className='scanStats';
+     for(const txt of ['H4 '+r.h4,'H1 '+r.h1,'EMA '+r.ema,r.vol+'×',r.bodyPct+'%']){
+       const el=document.createElement('b');el.textContent=txt;stats.append(el);
+     }
+     line('span',r.source+' · '+r.completeH4+' H4 bars · '+r.reason);
+     if(r.status==='CONFIRMED')line('span',r.side+' · SL '+r.stopPrice+' · TP '+r.targetPrice+' · '+r.decision);
+     return card;
+   });
+   grid.replaceChildren(...cards);
+ }
+ async function updateScan(){
+   if(location.hostname.endsWith('.github.io')){
+     set(q('#scanCount'),'Mac feed');
+     if(!q('#scanLink')){
+       const link=document.createElement('a');
+       link.id='scanLink';link.href='https://cheforbital.com/#scanner';
+       link.textContent='Open M15 scanner on Chef Orbital ›';
+       q('#scanCards').replaceChildren(link);
+     }
+     return;
+   }
+   if(scanPending)return;
+   const cached=Date.now()-scanTime;
+   if(cached>=0&&cached<10000){
+     if(lastScan&&Object.values(lastScan.latestScan).some(r=>r.bar&&r.bar!==Math.floor(Date.now()/900000)*900000))showScan(null);
+     return;
+   }
+   scanPending=true;
+   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),5000);
+   try{
+     const res=await fetch('/api/status',{cache:'no-store',credentials:'omit',signal:ac.signal,redirect:'error'});
+     if(!res.ok)throw Error();
+     const d=await res.json();
+     if(d.mode!=='CHEF_DRY_1'||d.liveTradingEnabled!==false||!d.latestScan)throw Error();
+     lastScan=d;showScan(d);
+   }catch{lastScan=null;showScan(null)}
+   finally{clearTimeout(timer);scanTime=Date.now();scanPending=false}
+ }
 
-  const tradeBtn = document.getElementById('toggleTradeLogBtn');
-  const tradeDrawer = document.getElementById('tradeLogDrawer');
-  if (tradeBtn && tradeDrawer) {
-    tradeBtn.onclick = () => {
-      const open = tradeDrawer.style.display === 'block';
-      tradeDrawer.style.display = open ? 'none' : 'block';
-      tradeBtn.textContent = open ? '📋 Trade Log' : '✖ Close Log';
-      if (!open) {
-        if (chartDrawer) chartDrawer.style.display = 'none';
-        if (telemDrawer) telemDrawer.style.display = 'none';
-      }
-    };
-  }
+ mode.onchange=()=>{armed=false;detail='';drawer.scrollTop=0;refresh()};
+ q('#toScan').onclick=()=>{mode.value='scan';mode.onchange()};
+ q('#toRadar').onclick=()=>{mode.value='paper';mode.onchange()};
+ frames.forEach(el=>el.onclick=()=>{mode.value='paper';armed=false;detail=detail===el.dataset.time?'':el.dataset.time;refresh()});
+ for(const button of ship.querySelectorAll('.actions button'))button.onclick=()=>{armed=mode.value==='preview'&&button===q('.arm');refresh()};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){armed=false;mode.value='paper'}else refresh()});
+ window.addEventListener('pageshow',()=>refresh());
+ switchTo(location.hash==='#floor'?null:'command');
+ if(location.hash==='#scanner'){mode.value='scan';mode.onchange()}
+})();
 
-  // Card formatter helper
+// Card formatter helper
   const prevPrices = { 'XRP-USD': 0, 'DOGE-USD': 0, 'XLM-USD': 0 };
 
   function updateDeckCard(symLabel, price, prodId, observedAt) {
@@ -2078,7 +2289,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  const active=new Map(),oldSignal=assets.setMarketSignal;
  assets.setMarketSignal=(s,dir)=>active.has(window.CCCFlightEngine.normalize(s))||oldSignal(s,dir);
  function clear(reason){
-  packet=null;verified=null;
+  packet=null;verified=null;glassPaper.update("mac",null);
   for(const symbol of active.keys())oldSignal(symbol,'UNKNOWN');
   portfolioAt=0;
   active.clear();status.textContent='V6.4 paper · '+reason;
@@ -2156,7 +2367,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
    if(d.schema!=='CHEF_ORBITAL_LINK_1'||d.paper!==true)return clear('Unverified');
    if(!validAge(d.at,45000)||d.at<latest||!validAge(d.v64?.at,60000))return clear('Stale');
    if(d.models.length!==3||d.v64.open.length>3||d.v64.closed.length>8)throw Error();
-   display(d);closes(d);packet=p.body;verified=p.sig;latest=d.at;portfolioAt=d.v64.at;
+   display(d);closes(d);glassPaper.update("mac",d);packet=p.body;verified=p.sig;latest=d.at;portfolioAt=d.v64.at;
    try{localStorage.setItem(lastKey,String(latest));}catch{}
   }catch{if(n===request)clear('Unverified');}
  }
@@ -2185,7 +2396,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  try{latest=Number(localStorage.getItem(keyName))||0;}catch{}
  const fresh=(t,ms)=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+5000&&Date.now()-t<=ms;
  function clear(reason){
-  current=null;sig=raw='';box.dataset.ok='no';box.dataset.side='';
+  current=null;sig=raw='';glassPaper.update('trial',null);box.dataset.ok='no';box.dataset.side='';
   el('trialState').textContent=reason;
   for(const id of ['trialBrief','trialLevels','trialStats','trialLast','trialTime'])el(id).textContent='';
   el('trialNote').textContent='BUY 8R · SELL 6R · 30 pip stop';
@@ -2236,7 +2447,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
       !Number.isSafeInteger(d.bar)||!Number.isFinite(d.pips)||![d.count,d.gaps].every(x=>Number.isSafeInteger(x)&&x>=0)||
       d.gaps>d.count||d.state!=='WATCHING'&&!['BUY','SELL'].includes(d.side))throw Error();
    if(!fresh(d.at,45000)||d.at<latest)return clear('Stale');
-   current=d;sig=p.sig;raw=p.body;latest=d.at;show(d);check();
+   current=d;sig=p.sig;raw=p.body;latest=d.at;show(d);glassPaper.update('trial',d);check();
    try{localStorage.setItem(keyName,String(latest));}catch{}
   }catch{if(n===seq)clear('Unverified');}
  }
@@ -2248,342 +2459,6 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  if(window.first86)accept(window.first86);
 })();
 
-</script>
-<script>
-(function() {
-  var PAIRS = ["DOGEUSD", "XRPUSD", "XLMUSD"];
-  var CB_MAP = { DOGEUSD: "DOGE-USD", XRPUSD: "XRP-USD", XLMUSD: "XLM-USD" };
-  var KR_MAP = { DOGEUSD: "XDGUSD", XRPUSD: "XXRPZUSD", XLMUSD: "XXLMZUSD" };
-  var dispatched = {};
-
-  var state = {
-    DOGEUSD: { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "--", vol: "0.00x", body: "0%", reason: "Fetching M15...", sl: "--", tp: "--", price: "--" },
-    XRPUSD:  { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "--", vol: "0.00x", body: "0%", reason: "Fetching M15...", sl: "--", tp: "--", price: "--" },
-    XLMUSD:  { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "--", vol: "0.00x", body: "0%", reason: "Fetching M15...", sl: "--", tp: "--", price: "--" }
-  };
-
-  function paintCards() {
-    var grid = document.getElementById("cmdPairsGrid");
-    if (!grid) return;
-
-    var active = 0;
-    grid.innerHTML = PAIRS.map(function(sym) {
-      var d = state[sym];
-      var ok = d.status === "CONFIRMED";
-      if (ok) active++;
-      var color = ok ? (d.side === "BUY" ? "#4ade80" : "#c084fc") : "#94a3b8";
-      var bg = ok ? (d.side === "BUY" ? "rgba(74,222,128,0.18)" : "rgba(192,132,252,0.18)") : "rgba(148,163,184,0.12)";
-
-      return "<div style=\"background:#0f172a;border:1px solid " + (ok ? color : "#1e293b") + ";border-radius:12px;padding:10px 12px;\">" +
-        "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;\">" +
-          "<div><span style=\"font-size:12.5px;font-weight:800;color:#f8fafc;\">" + sym + "</span>" +
-          "<span style=\"font-size:11px;font-weight:700;color:#38bdf8;margin-left:6px;\">" + d.price + "</span></div>" +
-          "<span style=\"font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:6px;color:" + color + ";background:" + bg + ";border:1px solid " + color + ";\">" +
-            (ok ? d.side + " CONFIRMED" : d.side) +
-          "</span>" +
-        "</div>" +
-        "<div style=\"display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:10px;color:#94a3b8;margin-bottom:6px;\">" +
-          "<div>H1/H4: <strong style=\"color:#f8fafc;\">" + d.h1 + "/" + d.h4 + "</strong></div>" +
-          "<div>EMA: <strong style=\"color:#f8fafc;\">" + d.ema + "</strong></div>" +
-          "<div>VOL: <strong style=\"color:#f8fafc;\">" + d.vol + "</strong></div>" +
-          "<div>BODY: <strong style=\"color:#f8fafc;\">" + d.body + "</strong></div>" +
-        "</div>" +
-        "<div style=\"font-size:10px;color:" + (ok ? "#4ade80" : "#cbd5e1") + ";border-top:1px solid #1e293b;padding-top:5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;\">" +
-          "<span>" + d.reason + "</span>" +
-          (ok ? "<span>SL: <b>" + d.sl + "</b> · TP: <b>" + d.tp + "</b></span>" : "") +
-        "</div>" +
-      "</div>";
-    }).join("");
-
-    var btn = document.getElementById("toggleCommandBtn");
-    if (btn) btn.textContent = active > 0 ? "⚡ Command (" + active + ")" : "⚡ Command";
-  }
-
-  function ema(vals, p) {
-    if (!vals || vals.length < p) return [];
-    var k = 2 / (p + 1);
-    var sum = 0;
-    for (var i = 0; i < p; i++) sum += vals[i];
-    var e = sum / p;
-    var out = [e];
-    for (var j = p; j < vals.length; j++) {
-      e = vals[j] * k + e * (1 - k);
-      out.push(e);
-    }
-    return out;
-  }
-
-  function calcATR(bars, period) {
-    if (!bars || bars.length < period + 1) return [];
-    var trs = [];
-    for (var i = 1; i < bars.length; i++) {
-      var h = bars[i].high, l = bars[i].low, pc = bars[i - 1].close;
-      trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
-    }
-    var sum = 0;
-    for (var j = 0; j < period; j++) sum += trs[j];
-    var atr = sum / period;
-    var out = [atr];
-    for (var k = period; k < trs.length; k++) {
-      atr = ((atr * (period - 1)) + trs[k]) / period;
-      out.push(atr);
-    }
-    return out;
-  }
-
-  function htfTrend(m15, widthMs, nowMs) {
-    var map = {};
-    for (var i = 0; i < m15.length; i++) {
-      var b = m15[i];
-      var openTs = Math.floor(b.ts / widthMs) * widthMs;
-      if (openTs + widthMs > nowMs) continue;
-      if (!map[openTs]) map[openTs] = [];
-      map[openTs].push(b);
-    }
-    var slots = widthMs / 900000;
-    var keys = Object.keys(map).map(Number).sort(function(a, b) { return a - b; });
-    var bars = [];
-    for (var k = 0; k < keys.length; k++) {
-      var arr = map[keys[k]];
-      if (arr.length === slots) {
-        bars.push({ close: arr[arr.length - 1].close });
-      }
-    }
-    if (bars.length < 21) return "WAIT";
-    var closes = bars.map(function(x) { return x.close; });
-    var e9 = ema(closes, 9).slice(-1)[0];
-    var e20 = ema(closes, 20).slice(-1)[0];
-    var last = closes[closes.length - 1];
-    if (last > e9 && e9 > e20) return "BULL";
-    if (last < e9 && e9 < e20) return "BEAR";
-    return "WAIT";
-  }
-
-  function evaluate(bars, openPx, nowMs) {
-    if (!bars || bars.length < 219) {
-      return { side: "WAIT", status: "WAIT", h1: "--", h4: "--", ema: "WARM", vol: "0.00x", body: "0%", reason: "Warmup (" + (bars ? bars.length : 0) + "/219)" };
-    }
-    var c1 = bars[bars.length - 1];
-    var p10 = bars.slice(-11, -1);
-    var hi = Math.max.apply(null, p10.map(function(b) { return b.high; }));
-    var lo = Math.min.apply(null, p10.map(function(b) { return b.low; }));
-
-    var buyBo = c1.close > hi;
-    var sellBo = c1.close < lo;
-    var avgVol = p10.reduce(function(s, b) { return s + b.volume; }, 0) / 10;
-    var vMult = avgVol > 0 ? c1.volume / avgVol : 0;
-    var vol = vMult.toFixed(2) + "x";
-    var rng = c1.high - c1.low;
-    var bRat = rng > 0 ? Math.abs(c1.close - c1.open) / rng : 0;
-    var body = (bRat * 100).toFixed(1) + "%";
-
-    var atrSeries = calcATR(bars, 14);
-    var curATR = atrSeries[atrSeries.length - 1] || 0;
-    var recentATR = atrSeries.slice(-20);
-    var avgATR = recentATR.reduce(function(s, v) { return s + v; }, 0) / (recentATR.length || 1);
-    var atrExpanding = curATR >= avgATR;
-
-    var closes = bars.map(function(b) { return b.close; });
-    var e9 = ema(closes, 9).slice(-1)[0];
-    var e20 = ema(closes, 20).slice(-1)[0];
-    var e100 = ema(closes, 100).slice(-1)[0];
-    var e200 = ema(closes, 200).slice(-1)[0];
-    var eBull = e9 > e20 && e20 > e100 && e100 > e200;
-    var eBear = e9 < e20 && e20 < e100 && e100 < e200;
-    var emaStr = eBull ? "BULL" : (eBear ? "BEAR" : "MIX");
-
-    var h1 = htfTrend(bars, 3600000, nowMs);
-    var h4 = htfTrend(bars, 14400000, nowMs);
-
-    if (!buyBo && !sellBo) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: "Waiting for CLOSE outside 10-bar range" };
-    var dir = buyBo ? "BUY" : "SELL";
-    if (vMult < 1.5) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — VOL LOW" };
-    if (bRat < 0.5) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — BODY WEAK" };
-    if (!atrExpanding) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — ATR CHOP FILTER" };
-    if ((dir === "BUY" && !eBull) || (dir === "SELL" && !eBear)) return { side: "WAIT", status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — EMA WAITING" };
-    if (!((dir === "BUY" && h1 === "BULL" && h4 === "BULL") || (dir === "SELL" && h1 === "BEAR" && h4 === "BEAR"))) {
-      return { side: dir, status: "WAIT", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body, reason: dir + " BREAKOUT — MTF WAITING" };
-    }
-
-    var entry = Number(openPx || c1.close);
-    var s = dir === "BUY" ? 1 : -1;
-    var slDist = curATR * 1.5;
-    var tpDist = slDist * 3.0;
-
-    return {
-      side: dir, status: "CONFIRMED", h1: h1, h4: h4, ema: emaStr, vol: vol, body: body,
-      sl: (entry - s * slDist).toFixed(5),
-      tp: (entry + s * tpDist).toFixed(5),
-      reason: dir + " BREAKOUT + ATR/MTF CONFIRMED"
-    };
-  }
-
-  async function loadPair(sym) {
-    var cbUrl = ["https://", "api.exchange.", "coinbase.com", "/products/", CB_MAP[sym], "/candles?granularity=900"].join("");
-    var krUrl = ["https://", "api.", "kraken.com", "/0/public/OHLC?pair=", KR_MAP[sym], "&interval=15"].join("");
-    try {
-      var sorted = [];
-      try {
-        var r1 = await fetch(cbUrl);
-        if (r1.ok) {
-          var j1 = await r1.json();
-          if (Array.isArray(j1) && j1.length >= 220) {
-            sorted = j1.map(function(x) {
-              return { ts: +x[0]*1000, low: +x[1], high: +x[2], open: +x[3], close: +x[4], volume: +x[5] };
-            }).sort(function(a, b) { return a.ts - b.ts; });
-          }
-        }
-      } catch (_) {}
-
-      if (sorted.length < 220) {
-        var r2 = await fetch(krUrl);
-        var j2 = await r2.json();
-        var key = Object.keys(j2.result || {}).filter(function(k) { return k !== "last"; })[0];
-        sorted = (j2.result[key] || []).map(function(x) {
-          return { ts: +x[0]*1000, open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[6] };
-        }).sort(function(a, b) { return a.ts - b.ts; });
-      }
-
-      var now = Date.now();
-      var slot = Math.floor(now / 900000) * 900000;
-      var closed = sorted.filter(function(b) { return b.ts < slot; });
-      var forming = sorted[sorted.length - 1];
-      var px = Number(forming.close).toFixed(5);
-
-      var ev = evaluate(closed, forming.open, now);
-      Object.assign(state[sym], ev, { price: px });
-      paintCards();
-
-      var closeMs = closed[closed.length - 1].ts + 900000;
-      if (ev.status === "CONFIRMED" && dispatched[sym] !== closeMs) {
-        dispatched[sym] = closeMs;
-        var sigUrl = ["http://127.0.0", ".1:8787/api/signal"].join("");
-        fetch(sigUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            symbol: sym,
-            side: ev.side,
-            confirmed: true,
-            closedAtMs: closeMs,
-            entryPrice: Number(forming.open),
-            stopPrice: Number(ev.sl),
-            targetPrice: Number(ev.tp)
-          })
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(res) {
-          var logEl = document.getElementById("cmdOrderLog");
-          var countEl = document.getElementById("cmdExecCount");
-          if (!logEl) return;
-          if (logEl.textContent.indexOf("No live orders") !== -1) logEl.innerHTML = "";
-
-          var nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          var ok = res && res.executed;
-          var oid = (res && res.brokerResponse && res.brokerResponse.orderId) ? ("#" + res.brokerResponse.orderId) : (res && res.dryRun ? "DRY-RUN" : "ERR");
-          var color = ok ? "#4ade80" : "#facc15";
-
-          var row = document.createElement("div");
-          row.style.cssText = "display:flex;justify-content:space-between;background:#020617;padding:4px 7px;border-radius:6px;border-left:2px solid " + color + ";";
-          row.innerHTML = "<span><strong style=\"color:" + color + ";\">" + ev.side + " " + sym + "</strong> @ " + px + " (SL " + ev.sl + " / TP " + ev.tp + ")</span>" +
-                          "<span style=\"color:#94a3b8;\">" + oid + " · " + nowStr + "</span>";
-          logEl.prepend(row);
-
-          if (countEl) countEl.textContent = logEl.children.length + " SENT";
-        })
-        .catch(function() {});
-      }
-    } catch (e) {
-      state[sym].reason = "Retrying feed...";
-      paintCards();
-    }
-  }
-
-  window.runChefV64Scan = function() {
-    paintCards();
-    PAIRS.forEach(loadPair);
-  };
-
-  setInterval(window.runChefV64Scan, 15000);
-  setTimeout(window.runChefV64Scan, 300);
-})();
-</script>
-
-<script>
-(function() {
-  function getBridgeBase() {
-    var params = new URLSearchParams(window.location.search);
-    var q = params.get("bridge");
-    if (q) {
-      q = q.replace(/\/+$/, "");
-      try { localStorage.setItem("chef_bridge_url", q); } catch (_) {}
-      return q;
-    }
-    var h = window.location.hostname || "";
-    if (h.indexOf("cheforbital.com") !== -1 || h.indexOf("trycloudflare.com") !== -1 || window.location.port === "8787") {
-      try { localStorage.removeItem("chef_bridge_url"); } catch (_) {}
-      return window.location.origin;
-    }
-    try {
-      var saved = localStorage.getItem("chef_bridge_url");
-      if (saved && saved.indexOf("trycloudflare.com") === -1) return saved;
-    } catch (_) {}
-    return ["http://127.0.0", ".1:8787"].join("");
-  }
-
-  async function syncLiveAccountUI() {
-    var statusUrl = getBridgeBase() + "/api/status";
-    try {
-      var res = await fetch(statusUrl);
-      if (!res.ok) return;
-      var data = await res.json();
-
-      var macEl = document.getElementById("macPaper");
-      var botEl = document.getElementById("botStatus");
-      var crewEl = document.getElementById("crewStatus");
-      var vaultEl = document.getElementById("vaultBalance");
-
-      if (data.brokerConnected) {
-        if (macEl) {
-          macEl.textContent = "V6.4 LIVE · CONNECTED";
-          if (macEl.parentElement) macEl.parentElement.setAttribute("data-feed-state", "CURRENT");
-        }
-        if (botEl) {
-          var rPct = ((data.riskPct || 0.015) * 100).toFixed(1);
-          botEl.textContent = (data.liveTradingEnabled === false) ? "DRY-RUN" : ("ARMED (" + rPct + "% RISK)");
-          botEl.style.color = "#4ade80";
-        }
-        if (crewEl) {
-          crewEl.textContent = "SCANNING M15 LIVE (" + (data.openPositions ? data.openPositions.length : 0) + " OPEN)";
-          crewEl.style.color = "#4ade80";
-        }
-        var m0 = (data.metrics && Array.isArray(data.metrics.metrics) && data.metrics.metrics[0]) ? data.metrics.metrics[0] : {}; var eqVal = (data.equity !== undefined && data.equity !== null) ? Number(data.equity) : Number(m0.equity);
-        if (vaultEl && !isNaN(eqVal)) {
-          vaultEl.textContent = "$" + eqVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          var lbl = vaultEl.previousElementSibling;
-          if (lbl && data.account) lbl.textContent = "Vault · " + data.account.replace("default:", "");
-        }
-
-        // Sync autonomous background executions into Command Order Log
-        var logEl = document.getElementById("cmdOrderLog");
-        var countEl = document.getElementById("cmdExecCount");
-        if (logEl && Array.isArray(data.recentExecutions) && data.recentExecutions.length > 0) {
-          logEl.innerHTML = data.recentExecutions.map(function(ex) {
-            var oid = (ex.brokerResponse && ex.brokerResponse.orderId) ? ("#" + ex.brokerResponse.orderId) : "FILLED";
-            return "<div style=\"display:flex;justify-content:space-between;background:#020617;padding:4px 7px;border-radius:6px;border-left:2px solid #4ade80;\">" +
-              "<span><strong style=\"color:#4ade80;\">" + ex.side + " " + ex.symbol + "</strong> (" + ex.quantity + " units · SL " + ex.stopPrice + ")</span>" +
-              "<span style=\"color:#94a3b8;\">" + oid + " · " + ex.time + "</span>" +
-            "</div>";
-          }).join("");
-          if (countEl) countEl.textContent = data.recentExecutions.length + " SENT";
-        }
-      }
-    } catch (_) {}
-  }
-
-  setInterval(syncLiveAccountUI, 3000);
-  setTimeout(syncLiveAccountUI, 400);
-})();
 </script>
 </body>
 </html>
