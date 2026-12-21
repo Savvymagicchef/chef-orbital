@@ -668,7 +668,111 @@ body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh -
   #ccc-cockpit #commandDrawer .head small{letter-spacing:.08em;font-size:9px}
 }
 </style>
-</head>
+<style>
+#ccc-cockpit #radarLinks{display:grid;grid-template-columns:1.12fr 1fr;gap:8px}
+#ccc-cockpit #radarLinks button{gap:7px;justify-content:flex-start;padding:0 clamp(7px,3cqw,14px);font-size:clamp(12px,4cqw,15px);letter-spacing:-.015em}
+#ccc-cockpit #radarLinks button:active,#ccc-cockpit #sweepBack:active{filter:brightness(1.4)}
+#ccc-cockpit #radarLinks span{margin-left:auto;font-size:21px;color:inherit;font-weight:400}
+#ccc-cockpit #radarLinks svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ccc-cockpit #toSweep{color:#95ffe2;border-color:#539a98;background:linear-gradient(135deg,#255269,#0b2639 56%,#1e3e50)}
+#ccc-cockpit #sweepPanel{display:flex;flex-direction:column;justify-content:space-between;flex:1;gap:10px;padding-top:12px;min-height:max-content;font-variant-numeric:tabular-nums;--mint:#82f6ce;--neg:#ff9bad}
+#sweepPanel .swTop,#sweepPanel .swBottom{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 4px}
+#ccc-cockpit #sweepPanel small{color:var(--aqua);font-size:10px}
+#ccc-cockpit #sweepPanel h3{font-size:clamp(18px,5.6cqw,24px);font-weight:720;letter-spacing:-.035em;line-height:1.25}
+#sweepPanel #swHealth{display:flex;align-items:center;gap:6px;color:#ffcf87;font-size:12px;font-weight:650;border-radius:24px;background:#ffcb7c0b;border:1px solid #ffcb7c55;padding:6px 9px}
+#sweepPanel #swHealth:before{content:'';width:6px;height:6px;background:currentColor;box-shadow:0 0 9px currentColor;border-radius:50%}
+#sweepPanel[data-ok=yes] #swHealth{color:var(--mint);border-color:#68e8c366;background:#3ac9ad16}
+#sweepPanel .swHero{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;flex:1 0 132px;max-height:220px;background:radial-gradient(ellipse at 12% 0,#144d69a6,transparent 76%),linear-gradient(120deg,#11263ea6,#070d23b3);border-radius:21px;border:1px solid #47779b;box-shadow:inset 0 1px 1px #ddfcff52;overflow:hidden}
+#sweepPanel .swHero:before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,#03132f55,#060d26a8),var(--station) 10% top/260% auto no-repeat;opacity:.66;z-index:-1}
+#sweepPanel .swDial,#sweepPanel .swProfit{display:grid;align-content:center;position:relative;gap:3px}
+#sweepPanel .swDial{width:min(95%,39cqw);aspect-ratio:1;justify-self:center;min-height:112px;background:radial-gradient(closest-side,#091426 65%,#070d2355 87%,transparent)}
+#sweepPanel .swDial svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:5}
+#sweepPanel #swArc{filter:drop-shadow(0 0 3px #50efd7a1)}
+#sweepPanel .swHero b{font-size:clamp(22px,7cqw,30px);font-weight:700;letter-spacing:-.04em}
+#sweepPanel .swProfit{padding-right:8px}
+#sweepPanel .swProfit span{font-size:12px;color:#cfe1f4}
+#sweepPanel #swCounts,#sweepPanel .swGrid{background:linear-gradient(132deg,#1b344ea6,#0c152ab8 61%,#23294588);border-radius:18px;border:1px solid #425f81;box-shadow:inset 0 1px 1px #ddfcff22}
+#sweepPanel #swCounts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:10px 0;color:#c4d6ec;font-size:12px}
+#sweepPanel #swCounts div+div{border-left:1px solid #8dc6f32e}
+#sweepPanel #swCounts b{display:block;font-size:20px;color:white}
+#sweepPanel #swCounts #swWins,#sweepPanel [data-value=pos]{color:var(--mint)}
+#sweepPanel #swCounts #swLosses,#sweepPanel [data-value=neg]{color:var(--neg)}
+#sweepPanel #swCounts #swActive{color:var(--aqua)}
+#sweepPanel .swGrid{padding:0 10px}
+#sweepPanel table{width:100%;border-collapse:collapse;text-align:right;table-layout:auto;font-size:clamp(12px,3.65cqw,15px);color:#f4f9ff}
+#sweepPanel th,#sweepPanel td{padding:10px 0;border-bottom:1px solid #8dc6f32b}
+#sweepPanel th{font-size:12px;color:#adc4dc;font-weight:550}
+#sweepPanel th:first-child,#sweepPanel td:first-child{text-align:left}
+#sweepPanel td:first-child{color:var(--coin);font-weight:720}
+#sweepPanel td:last-child{font-weight:650}
+#sweepPanel .swBottom{padding:10px 0;color:#afc5db;font-size:11px}
+#sweepPanel #swAge{color:#bfdee9}
+#sweepPanel #swHint{font-size:12px;color:#b7cfe4;text-align:center;line-height:1.4}
+#sweepPanel #swOpen{font-size:15px;color:var(--aqua);text-align:center}
+#ccc-cockpit .ship #sweepBack{min-height:44px;justify-content:center;flex-shrink:0}
+@media(max-height:770px){#sweepPanel th,#sweepPanel td{padding:7px 0}#ccc-cockpit #sweepPanel{gap:7px}#sweepPanel .swDial{width:120px}}
+@media(max-width:350px){#ccc-cockpit #radarLinks svg{width:15px}#ccc-cockpit #radarLinks button{gap:4px}#sweepPanel th{font-size:11px}#sweepPanel .swGrid{padding:0 6px}}
+#sweepPanel .swHero{container-type:size}
+#sweepPanel .swDial{width:min(94%,92cqh);min-height:0}
+#sweepPanel .swHero b{font-size:clamp(21px,min(7cqw,20cqh),30px)}
+#sweepPanel .swProfit b{overflow-wrap:anywhere}
+@media(max-height:880px){
+ #ccc-cockpit #sweepPanel{gap:7px;padding-top:9px}
+ #sweepPanel th,#sweepPanel td{padding:8px 0}
+}
+@media(max-height:745px){
+ #ccc-cockpit #sweepPanel{gap:6px;padding-top:6px}
+ #sweepPanel .swHero{flex-basis:111px}
+ #sweepPanel #swCounts,#sweepPanel .swBottom{padding:6px 0}
+ #sweepPanel th,#sweepPanel td{padding:6px 0}
+ #sweepPanel #swCounts b{font-size:17px}
+}
+@media(max-height:615px){
+ #ccc-cockpit #sweepPanel{gap:5px;padding-top:4px}
+ #sweepPanel .swHero{flex-basis:94px}
+ #sweepPanel .swDial b{font-size:17px}
+ #ccc-cockpit #sweepPanel .swDial small{font-size:8px}
+ #sweepPanel th,#sweepPanel td{padding:4px 0}
+ #sweepPanel #swCounts,#sweepPanel .swBottom{padding:4px 0}
+}
+@media(max-height:615px){
+ #ccc-cockpit .ship #commandDrawer:has(#sweepPanel:not([hidden])) .footnote{display:none}
+ #ccc-cockpit #sweepPanel{gap:4px;padding-bottom:4px}
+ #sweepPanel #swHint{font-size:10px;line-height:1.1}
+ #sweepPanel th,#sweepPanel td{padding:3px 0}
+ #sweepPanel .swHero{flex-basis:90px}
+}
+</style>
+<style>#ccc-cockpit #radarLinks{grid-template-columns:1.23fr 1fr 1fr;gap:6px}
+#ccc-cockpit #radarLinks button{min-width:0;gap:5px;justify-content:center;padding:0 3px;font-size:clamp(12px,3.65cqw,15px)}
+#ccc-cockpit #radarLinks span{display:none}
+#ccc-cockpit #radarLinks #toBrain{color:#dfcbff;background:linear-gradient(145deg,#5e488b88,#191932 65%,#453768);border-color:#b397ed99}
+#ccc-cockpit #brainPanel{flex:1;display:flex;flex-direction:column;gap:10px;justify-content:space-evenly;font-size:12px;font-variant-numeric:tabular-nums;color:#aec7df;padding:12px 0}
+#brainPanel .bnLine,#brainPanel .bnCoin{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#brainPanel h3{font-size:clamp(16px,5cqw,22px);letter-spacing:-.04em;color:#f3efff;margin:0}
+#brainPanel small{color:#c9aeff;font-weight:650;font-size:10px;letter-spacing:.11em}
+#brainPanel #bnState{border:1px solid currentColor;border-radius:20px;padding:5px 8px;font-size:11px}
+#brainPanel [data-good=true]{color:#7bf4d2}#brainPanel [data-good=false]{color:#ffd28a}
+#brainPanel .bnHero{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;border-radius:20px;background:radial-gradient(ellipse at 48% 120%,#693ac077,transparent 70%),linear-gradient(125deg,#30476880,#171836);box-shadow:inset 0 1px #c5caff3d;padding:12px 1px;font-size:11px}
+#brainPanel .bnHero b{display:block;font-size:clamp(21px,7cqw,32px);font-weight:570;color:#f3f6ff}
+#brainPanel .bnCoin{padding:9px 0;border-bottom:1px solid #abd8ff21;text-align:right;font-size:11px}
+#brainPanel .bnCoin div:first-child{text-align:left}
+#brainPanel .bnCoin b{display:block;font-size:14px;color:#e6eeff}
+#brainPanel #bnLinks{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}
+#brainPanel #bnLinks span{display:flex;justify-content:space-between;background:#8cabff0e;padding:6px;border-radius:9px}
+#brainPanel p{margin:0;font-size:11px;line-height:1.4}
+#ccc-cockpit #brainPanel #bnReturn{min-height:36px;font-size:13px}
+@media(max-width:370px){#ccc-cockpit #radarLinks svg{display:none}#brainPanel .bnCoin,#brainPanel #bnLinks{font-size:10px}}
+@media(max-height:760px){#ccc-cockpit #brainPanel{gap:5px;padding:6px 0}#brainPanel .bnCoin,#brainPanel .bnHero{padding:5px 0}}
+#ccc-cockpit #bnView{display:flex;border:1px solid #596082;background:#080f23;border-radius:18px;padding:3px;gap:4px}
+#ccc-cockpit #bnView button{font-size:12px;flex:1;min-height:31px;border-radius:16px;color:#b7c7df;font-weight:600}
+#ccc-cockpit #bnView button[aria-pressed=true]{background:linear-gradient(140deg,#4a527e,#25274a);color:#fff;box-shadow:inset 0 1px #baccff75}
+#brainPanel .bnHero b,#brainPanel .bnCoin b{font-variant-numeric:tabular-nums}
+#brainPanel #bnHelp{min-height:3.8em}
+#brainPanel #bnRows .bnCoin div{flex:1;min-width:0}
+#brainPanel #bnRows .bnCoin div:first-child{flex:1.12}
+@media(max-width:370px){#brainPanel .bnCoin b{font-size:12px}#brainPanel #bnRows .bnCoin div:first-child{flex:1.2}}
+</style></head>
 <body>
 
 <div class="app-container">
@@ -1573,12 +1677,39 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   <article class="ship" data-page="command">
     <section id="commandDrawer" hidden aria-label="Glass Radar"><div class="head">
       <span aria-hidden="true" class="chef-hq"></span><div><small>CHEF ORBITAL</small><h2>Glass Radar</h2></div>
-      <label><select aria-label="Panel mode"><option value="paper">8R / 6R</option><option value="scan">M15 Scan</option><option value="preview">Preview</option></select>
+      <label><select aria-label="Panel mode"><option value="paper">8R / 6R</option><option value="scan">M15 Scan</option><option value="sweep">Sweep</option><option value="brain">Brain</option><option value="preview">Preview</option></select>
       <svg viewBox="0 0 12 8" width="11" height="8" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg></label>
       <button type="button" class="close homeFloor" aria-label="Trading floor">Floor<svg viewBox="0 0 16 16" height="14" aria-hidden="true"><path d="M3 5l5 5 5-5"/></svg></button>
     </div>
     <div class="beam" aria-hidden="true"></div>
-    <div id="macScan" hidden>
+    <section id="brainPanel" hidden aria-label="Mathematician Brain">
+ <div class="bnLine"><div><small>CONTINUOUS LEARNING</small><h3>Mathematician Brain</h3></div><b id="bnState" role="status">Syncing</b></div>
+ <div class="bnHero"><div><b id="bnSeen">—</b>Captured</div><div><b id="bnScored">—</b>Scored</div><div><b id="bnPending">—</b>Waiting</div><div><b id="bnMiss">—</b>Excluded</div></div>
+ <div id="bnView" role="group" aria-label="Learning details"><button type="button" id="bnNow" aria-pressed="true">Market pulse</button><button type="button" id="bnSkill" aria-pressed="false">Prediction record</button></div>
+ <div id="bnRows"></div>
+ <div class="bnLine"><span id="bnCorr">Pair correlation</span><span id="bnAge">—</span></div>
+ <div id="bnLinks"></div>
+ <p id="bnHelp">Connecting to your Mac…</p>
+ <button class="switchView" type="button" id="bnReturn">Back to XRP · 8R / 6R <span>›</span></button>
+</section>
+<section id="sweepPanel" hidden aria-label="Liquidity Sweep paper scorecard">
+ <div class="swTop"><div><small>M15 · PAPER</small><h3>Liquidity Sweep</h3></div>
+ <div id="swHealth" role="status">Connecting</div></div>
+ <a href="https://cheforbital.com/#sweep" id="swOpen" hidden>View the Mac scorecard ›</a>
+ <div class="swHero">
+  <div class="swDial"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="60" stroke-dasharray="1 4.02655" stroke-width="4" stroke="#9feaff99"/><circle cx="64" cy="64" r="51" stroke="#2a4966"/><circle cx="64" cy="64" r="51" id="swArc" pathLength="100" stroke-dasharray="0 100" stroke="#69f6df" transform="rotate(-90 64 64)"/></svg>
+    <small>WIN RATE</small><b id="swRate">—</b></div>
+  <div class="swProfit"><small>TOTAL R</small><b id="swTotal">—</b><span id="swMean">—</span></div>
+ </div>
+ <div id="swCounts"><div><b id="swWins">—</b>Wins</div><div><b id="swLosses">—</b>Losses</div><div><b id="swFlat">—</b>Flat</div><div><b id="swActive">—</b>Open</div></div>
+ <div class="swGrid">
+  <table aria-label="Results by market"><thead><tr><th>Market</th><th>W / L / F</th><th>Win rate</th><th>Total R</th></tr></thead><tbody id="swRows"></tbody></table>
+  <div class="swBottom"><span id="swSummary">Closed trades only</span><span id="swAge">—</span></div>
+ </div>
+ <div id="swHint">Waiting for the Mac</div>
+ <button type="button" class="switchView" id="sweepBack">Back to XRP · 8R / 6R</button>
+</section>
+<div id="macScan" hidden>
 <div class="scanLine"><b>M15 · DRY RUN</b><span id="scanCount">Connecting…</span></div>
 <div id="scanCards"></div>
 <div class="scanInfo">1.5 × ATR stop · 3R target · One per symbol<br>Signals use public candles. No broker orders.</div>
@@ -1624,7 +1755,12 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
         </div>
         <div class="readout" aria-live="polite"><strong class="reason"></strong><span class="explain"></span></div>
       </div>
-      <button class="switchView" id="toScan" type="button"><b>M15 scanner</b><span>DOGE · XRP · XLM &nbsp; ›</span></button>
+      <div id="radarLinks">
+ <button class="switchView" id="toScan" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v5m0 7v4m7-18v3m0 7v5m7-9v3m0 7v4M3 9h4v7H3zM10 5h4v7h-4zM17 11h4v7h-4z"/></svg>M15 scanner<span>›</span></button>
+ <button class="switchView" id="toSweep" type="button" aria-label="Sweep scorecard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 14h18M6 14l4-5 4 3 7-8m-5 0h5v5"/></svg>Sweep<span>›</span></button>
+<button class="switchView" id="toBrain" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/><circle cx="12" cy="12" r="11"/></svg>Brain</button>
+</div>
+
 <div class="controls" hidden>
         <div class="bot" aria-live="polite"><small>BOT PREVIEW</small><b class="bot-state">Disarmed</b></div>
         <div class="actions" role="group" aria-label="Sample paper bot only">
@@ -1908,8 +2044,14 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   const preview=mode.value==='preview';
   const scan=mode.value==='scan';
   q('#macScan').hidden=!scan;
-  q('.screen').hidden=scan;
-  q('#toScan').hidden=preview;
+  const sweep=mode.value==='sweep';
+  const brain=mode.value==='brain';
+  q('#brainPanel').hidden=!brain;
+  q('.screen').hidden=scan||sweep||brain;
+  if(brain)updateBrain(price,mac,trial);
+  q('#sweepPanel').hidden=!sweep;
+  q('#radarLinks').hidden=preview;
+  if(sweep) updateSweep();
   q('.controls').hidden=!preview;
   if(scan) updateScan();
   const d=trial&&fresh(trial.at,trial.state==='WATCHING'?45000:15000)?trial:null;
@@ -1946,6 +2088,146 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
    el.disabled=!preview;el.setAttribute('aria-pressed',String(preview && (el===q('.arm') ? armed : !armed)));
   }
  }
+ const sw=q('#sweepPanel'),swNames=['XRP','DOGE','XLM'];
+ const swCells=swNames.map((name,i)=>{
+   const tr=q('#swRows').insertRow();
+   tr.style.setProperty('--coin',['#6edaff','#ffda77','#d0a5ff'][i]);
+   tr.insertCell().textContent=name;
+   return [tr.insertCell(),tr.insertCell(),tr.insertCell()];
+ });
+ let sweepFetched=0,sweepPending=false,swData=null,swError=false;
+ const swNumber=(n,places=2)=>(n>0?'+':'')+n.toFixed(places).replace('-','−');
+ function swValid(d){
+   if(d?.mode!=='SWEEP_PAPER_1'||d.live!==false||!Number.isSafeInteger(d.updated)||d.updated<=0||d.updated>Date.now()+5000)return false;
+   return swNames.every(name=>{
+     const r=d.summary?.[name+'USD'];
+     return r&&['wins','flat','closed','open','excluded'].every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)
+       &&r.open<=1&&r.wins+r.flat<=r.closed&&Number.isFinite(r.totalR)&&typeof r.current==='boolean';
+   });
+ }
+ function swDraw(){
+   const data=swData,age=data?Math.max(0,Math.floor((Date.now()-data.updated)/1000)):0;
+   const old=data&&!fresh(data.updated,45000),issues=[];
+   const sum={closed:0,wins:0,flat:0,open:0,excluded:0,totalR:0};
+   const rate=r=>r?.closed?(r.wins/r.closed*100).toFixed(1)+'%':'—';
+   const gain=(el,r)=>{set(el,r?.closed?swNumber(r.totalR):'—');el.dataset.value=r?.totalR>0?'pos':r?.totalR<0?'neg':''};
+   swNames.forEach((name,i)=>{
+     const r=data?.summary[name+'USD'],[split,pct,total]=swCells[i];
+     if(r){
+       for(const k of Object.keys(sum))sum[k]+=r[k];
+       if(!r.current)issues.push(name);
+     }
+     set(split,r?[r.wins,r.closed-r.wins-r.flat,r.flat].join(' / '):'—');
+     set(pct,rate(r));gain(total,r);
+   });
+   const flag=swError?'Offline':!data?'Connecting':old?'Stale':issues.length?'Delayed':'Connected';
+   sw.dataset.ok=flag==='Connected'?'yes':'no';
+   set(q('#swHealth'),flag);
+   set(q('#swAge'),data?(age<60?age+'s':age<3600?Math.floor(age/60)+'m':Math.floor(age/3600)+'h')+' ago':'No update');
+   set(q('#swRate'),rate(sum));
+   q('#swArc').setAttribute('stroke-dasharray',(sum.closed?100*sum.wins/sum.closed:0)+' 100');
+   gain(q('#swTotal'),sum);
+   set(q('#swMean'),sum.closed?swNumber(sum.totalR/sum.closed,3)+'R per trade':data?'No closes yet':'Awaiting data');
+   for(const [key,v] of Object.entries({Wins:sum.wins,Losses:sum.closed-sum.wins-sum.flat,Flat:sum.flat,Active:sum.open}))
+     set(q('#sw'+key),data?v:'—');
+   set(q('#swSummary'),data?sum.closed+' closed · '+sum.excluded+' excluded':'Closed trades only');
+   const hint=swError?(data?'Mac offline · Showing last known results':'Mac feed unavailable · Reconnecting…'):
+     !data?'Waiting for the Mac':old?'Updates paused · Showing last known results':
+     issues.length?'Waiting for fresh data on '+issues.join(', '):
+     'R = initial risk per trade · Spread included · Fees excluded';
+   set(q('#swHint'),hint);
+ }
+ async function updateSweep(){
+   if(location.hostname.endsWith('.github.io')){
+     q('#swOpen').hidden=false;set(q('#swHealth'),'Mac link');set(q('#swHint'),'Open Chef Orbital to see paper results.');return;
+   }
+   swDraw();
+   const elapsed=Date.now()-sweepFetched;
+   if(sweepPending||(elapsed>=0&&elapsed<14500))return;
+   sweepPending=true;
+   const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),5000);
+   try{
+     const res=await fetch('/api/sweep',{cache:'no-store',credentials:'omit',signal:ac.signal,redirect:'error'});
+     if(!res.ok)throw Error();
+     const data=await res.json();
+     if(!swValid(data)||(swData&&data.updated<swData.updated))throw Error();
+     swData=data;swError=false;
+   }catch{swError=true}
+   finally{clearTimeout(timeout);sweepFetched=Date.now();sweepPending=false;swDraw()}
+ }
+ q('#toSweep').onclick=()=>{mode.value='sweep';mode.onchange()};
+ q('#sweepBack').onclick=()=>{mode.value='paper';mode.onchange()};
+
+ let bnHistory=false,bnDirect={};
+ let bnData=null,bnBusy=false,bnNext=0,bnFail=false;
+ const bn=id=>q('#bn'+id),bnMarkets=['XRP','DOGE','XLM'];
+ const bnCells=bnMarkets.map((name,i)=>{
+   const line=document.createElement('div');line.className='bnCoin';bn('Rows').append(line);
+   return ['Venue','Entropy','Kalman z','Win est.','Net pips'].map((l,j)=>{
+     const cell=document.createElement('div'),v=document.createElement('b'),t=document.createElement('span');
+     if(!j)v.style.color=['#65dafa','#ffda7d','#cdaaff'][i];
+     v.textContent=j?'—':name;t.textContent=l;cell.append(v,t);line.append(cell);return [v,t];
+   });
+ });
+ const bnFeeds=['Scanner','Sweep','V6.4 link','Liquid bid','XRP 8/6','XRP vol'].map(l=>{
+   const row=document.createElement('span'),v=document.createElement('b');row.append(l,v);bn('Links').append(row);return v;
+ });
+ function bnDraw(){
+   const d=bnData,ok=d&&!bnFail&&fresh(d.updated,20000);
+   const rows=bnMarkets.map(n=>d?.markets?.[n+'USD']);
+   const scan=ok&&fresh(d.scannerAt,45000)&&rows.every(x=>x?.bar===Math.floor(Date.now()/900000)*900000);
+   const latest=k=>Math.max(bnDirect[k]||0,d?.[k]||0);
+   const active=bnDirect.forwardAt>d?.forwardAt?bnDirect.forwardActive:d?.forwardActive;
+   const health=[scan,ok&&fresh(d.sweepAt,45000),fresh(latest('nativeAt'),45000),fresh(latest('bidAt'),15000),fresh(latest('forwardAt'),active?15000:45000),fresh(latest('volAt'),1000000)];
+   bnFeeds.forEach((el,i)=>{el.dataset.good=!!health[i];set(el,health[i]?'Fresh':d?'Stale':'—')});
+   const ready=ok&&!d.faults&&health.every(Boolean);
+   bn('State').dataset.good=!!ready;set(bn('State'),bnFail?'Offline':!d?'Syncing':!ok?'Stale':ready?'Online':'Partial');
+   set(bn('Seen'),d?.captured);set(bn('Scored'),d?.scored);set(bn('Miss'),d?.excluded);
+   set(bn('Pending'),d?d.captured-d.scored-d.excluded:null);
+   set(bn('Age'),d?Math.max(0,Math.floor((Date.now()-d.updated)/1000))+'s ago':'—');
+   set(bn('Corr'),'Peak correlation  '+(Number.isFinite(d?.correlation)?d.correlation.toFixed(2):'—'));
+   rows.forEach((r,i)=>{
+     const c=bnCells[i],num=(v,n)=>Number.isFinite(v)?v.toFixed(n):'—';
+     set(c[0][1],r?.venue);
+     if(bnHistory){
+       const scores=[r?.count??0,num(r?.score,3),num(r?.baseline,3),r?.count&&r.baseline>0?num(100*(1-r.score/r.baseline),1)+'%':'—'];
+       ['Scored','Brier','Baseline','Skill'].forEach((txt,j)=>{set(c[j+1][0],scores[j]);set(c[j+1][1],txt)});
+       return;
+     }
+     ['Entropy','Kalman z','Win est.','Net pips'].forEach((txt,j)=>set(c[j+1][1],txt));set(c[1][0],num(r?.entropy,2));set(c[2][0],num(r?.z,2));
+     set(c[3][0],r?.count>=25&&Number.isFinite(r.prediction)&&r.trainedOn>=25?Math.round(r.prediction*100)+'%':'—');
+     set(c[3][1],r?.count>=25?'Win est.':(r?.count||0)+'/25');
+     set(c[4][0],r?.count?num(r.pips,1):'—');
+   });
+   if(bnHistory&&ok){
+     set(bn('Corr'),d.sweepScans+' sweep scans · '+d.sweepCloses+' closed');
+     set(bn('Help'),'Lower Brier is better. Positive skill means lower error than the running win rate. Includes WAIT probes. Early results are provisional.');return;
+   }
+   set(bn('Help'),!ok?'Waiting for a fresh update. Values shown are last known.':
+    '3-minute paper probes include WAITs. Spread included, fees excluded. Win estimates start after 25 scores per coin and venue. V6.4 link tracks reports only.');
+ }
+ async function updateBrain(price,mac,trial){
+   // The glassPaper inputs have already been checked against the pinned signing key.
+   bnDirect={bidAt:price?.at||0,nativeAt:Math.min(mac?.at||0,mac?.v64?.at||0),
+     forwardAt:trial?.at||0,forwardActive:trial?.state!=='WATCHING',volAt:mac?.xrp?.vol?.t||0};
+   bnDraw();if(bnBusy||Date.now()<bnNext)return;
+   bnBusy=true;const c=new AbortController(),timer=setTimeout(()=>c.abort(),4500);
+   try{
+    const res=await fetch('/api/brain',{cache:'no-store',credentials:'omit',redirect:'error',signal:c.signal});
+    if(!res.ok)throw Error();const d=await res.json();
+    if(d.mode!=='CHEF_BRAIN_1'||d.liveOrders!==false||!Number.isSafeInteger(d.updated)||d.updated>Date.now()+5000||d.updated<(bnData?.updated||0))throw Error();
+    bnData=d;bnFail=false;
+   }catch{bnFail=true}
+   finally{clearTimeout(timer);bnNext=Date.now()+4800;bnBusy=false;bnDraw()}
+ }
+ q('#toBrain').onclick=()=>{mode.value='brain';mode.onchange()};
+ bn('Return').onclick=()=>{mode.value='paper';mode.onchange()};
+
+ for(const name of ['Now','Skill'])bn(name).onclick=()=>{
+   bnHistory=name==='Skill';bn('Now').setAttribute('aria-pressed',String(!bnHistory));
+   bn('Skill').setAttribute('aria-pressed',String(bnHistory));bnDraw();
+ };
+
  glassPaper.bind(s=>{refresh=()=>draw(s);refresh()});
  glassPaper.update('ready',true);
  function switchTo(name){
@@ -2024,9 +2306,15 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  q('#toRadar').onclick=()=>{mode.value='paper';mode.onchange()};
  frames.forEach(el=>el.onclick=()=>{mode.value='paper';armed=false;detail=detail===el.dataset.time?'':el.dataset.time;refresh()});
  for(const button of ship.querySelectorAll('.actions button'))button.onclick=()=>{armed=mode.value==='preview'&&button===q('.arm');refresh()};
- document.addEventListener('visibilitychange',()=>{if(document.hidden){armed=false;mode.value='paper'}else refresh()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){armed=false;if(!['sweep','brain'].includes(mode.value))mode.value='paper'}else {bnNext=0;sweepFetched=0;refresh()}});
  window.addEventListener('pageshow',()=>refresh());
  switchTo(location.hash==='#floor'?null:'command');
+ function openSweep(){if(location.hash==='#sweep'){if(drawer.hidden)switchTo('command');mode.value='sweep';mode.onchange()}}
+ window.addEventListener('hashchange',openSweep);
+ openSweep();
+ function openBrain(){if(location.hash==='#brain'){if(drawer.hidden)switchTo('command');mode.value='brain';mode.onchange()}}
+ window.addEventListener('hashchange',openBrain);
+ openBrain();
  if(location.hash==='#scanner'){mode.value='scan';mode.onchange()}
 })();
 
