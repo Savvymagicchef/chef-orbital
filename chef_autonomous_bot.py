@@ -184,7 +184,9 @@ def evaluate_symbol(symbol, bars, now_ms):
     h1 = htf_trend(closed, 3600000, now_ms)
     h4 = htf_trend(closed, 14400000, now_ms)
 
+    adx14 = calc_adx(closed, 14)
     base_info = {
+        "adx14": round(adx14, 2), "adxMinimum": 22.0, "adxPass": adx14 >= 22.0,
         "symbol": symbol,
         "price": c1["close"],
         "ema": "BULL" if e_bull else "BEAR" if e_bear else "MIX",
@@ -202,7 +204,6 @@ def evaluate_symbol(symbol, bars, now_ms):
         return dict(base_info, status="WAIT", side=side, reason=f"{side} BO — Vol low ({v_mult:.2f}x)")
     if b_rat < 0.50:
         return dict(base_info, status="WAIT", side=side, reason=f"{side} BO — Body weak ({b_rat*100:.1f}%)")
-    adx14 = calc_adx(closed, 14)
     if not atr_ok or adx14 < 22.0:
         return dict(base_info, status="WAIT", side=side, reason=f"{side} BO — Regime chop (ADX {adx14:.1f})")
     if (side == "BUY" and not e_bull) or (side == "SELL" and not e_bear):
@@ -286,6 +287,11 @@ def scan_once():
             bars,venue = fetch_m15_bars(sym,slot)
             now = int(time.time()*1000)
             ev = process(DB,sym,bars,venue,now)
+            # Surface the active rule in the existing read-only Orbital reason line.
+            if "adx14" in ev:
+                comparison = "pass" if ev["adxPass"] else "below minimum"
+                reason = ev["reason"].partition(" (ADX ")[0]
+                ev["reason"] = f"{reason} · ADX {ev['adx14']:g} ({comparison}, min 22)"
         except Exception as err:
             print(sym,type(err).__name__,flush=True)
             ev = dict(symbol=sym,status='WAIT',side='WAIT',reason='History or ledger unavailable',observed=now)
@@ -338,6 +344,18 @@ if __name__=='__main__':
     os.umask(0o077)
     if os.getenv("LIVE_TRADING_ENABLED","0")!="0":
         raise SystemExit("Dry-run build requires LIVE_TRADING_ENABLED=0")
+    # The dedicated login job runs the sweep role. The ordinary scanner
+    # never spawns another writer, reuses sweep decisions or reads its slots.
+    import sys
+    if sys.argv[1:] in (['--sweep-paper'], ['--sweep-scorecard']):
+        import runpy
+        sweep = runpy.run_path(str(ROOT / 'chef_sweep_paper.py'))
+        if sweep['LIVE_TRADING'] is not False or LIVE_TRADING_ENABLED is not False:
+            raise SystemExit('Paper only')
+        sweep['run' if sys.argv[1]=='--sweep-paper' else 'scorecard']()
+        raise SystemExit(0)
+    if any(arg.startswith('--sweep') for arg in sys.argv[1:]):
+        raise SystemExit('Use --sweep-paper or --sweep-scorecard')
     with ThreadingHTTPServer(("127.0.0.1",8787),BridgeHandler) as server:
         init(DB)
         threading.Thread(target=autonomous_loop,daemon=True).start()
