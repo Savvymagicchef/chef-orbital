@@ -1,0 +1,12 @@
+__pycache__/
+*.sqlite3*
+*.log
+*.jsonl
+*.lock
+*.part
+*.tmp
+*.json
+.env*
+brain_link.cjs
+backups/
+backup_*/

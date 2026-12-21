@@ -5,6 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+import runpy as _runner
+controls = _runner.run_path(str(ROOT / 'chef_controls.py'))
 DB = ROOT / "dry_run.sqlite3"
 SYMBOLS = ("DOGEUSD","XRPUSD","XLMUSD")
 KR_MAP = {"DOGEUSD":"XDGUSD","XRPUSD":"XXRPZUSD","XLMUSD":"XXLMZUSD"}
@@ -245,7 +247,7 @@ def process(db, symbol, bars, source, now):
     ev.update(source=source,observed=now,bar=slot,
               completeH4=(len(bars)-1-(slot//M)%16)//16)
     active = "outcome IN ('OPEN','PENDING','REVIEW')"
-    with closing(sqlite3.connect(db,timeout=5)) as con, con:
+    with controls['guard']() as paused, closing(sqlite3.connect(db,timeout=5)) as con, con:
         con.execute("BEGIN IMMEDIATE")
         current = con.execute("SELECT side,source,stop,target,last_bar,outcome FROM attempts WHERE symbol=? AND "+active,(symbol,)).fetchone()
         if current and current[5]=='OPEN':
@@ -269,6 +271,8 @@ def process(db, symbol, bars, source, now):
             else:
                 used = [r[0] for r in con.execute("SELECT symbol FROM attempts WHERE "+active)]
                 decision = "LIMIT" if len(used)>=MAX_POSITIONS else "OCCUPIED" if symbol in used else "OPEN"
+                if paused:
+                    decision = 'PAUSED'
                 sl,tp,entry=ev['stopPrice'],ev['targetPrice'],ev['entryPrice']
                 if not (0 < sl < entry < tp if ev['side']=='BUY' else 0 < tp < entry < sl):
                     decision="INVALID_LEVELS"
@@ -311,23 +315,17 @@ def scan_once():
             SCANS[sym]=ev
 
 
-LATEST_BRAIN = {}
-
-def get_brain_payload():
-    model = {}
-    if os.path.exists(chef_learner.MODEL_PATH):
-        try:
-            model = json.load(open(chef_learner.MODEL_PATH, "r", encoding="utf-8"))
-        except Exception:
-            model = {}
-    return {
-        "model": model,
-        "killed": chef_learner.is_brain_killed(),
-        "symbols": LATEST_BRAIN,
-        "openShadowSweeps": len(SHADOW_OPEN_TRADES),
-        "openShadowScalps": len(chef_scalper.OPEN_SCALPS),
-        "liveTicks": chef_scalper.LIVE_TICKS
-    }
+def scalp_summary():
+    try:
+        data=json.loads((ROOT/'scalp_paper_status.json').read_bytes())
+        if data['live'] is not False or data['mode']!='SCALP_PAPER_2':return None
+        fields='updated open closed excluded faults scans samples'
+        out={k:data[k] for k in fields.split()}
+        if all(type(n) is int and n>=0 for n in out.values()) and out['open']<=len(SYMBOLS):
+            return out
+    except (OSError,ValueError,TypeError,KeyError):
+        pass
+    return None
 
 def autonomous_loop():
     while True:
@@ -340,7 +338,7 @@ def get_status_payload():
     with closing(sqlite3.connect(DB)) as con:
         slots = dict(con.execute("SELECT symbol,outcome FROM attempts WHERE outcome IN ('OPEN','PENDING','REVIEW')"))
     return dict(mode="CHEF_DRY_1",brokerConnected=False,liveTradingEnabled=False,
-                maxPositions=MAX_POSITIONS,maxPerSymbol=1,latestScan=scans,paperSlots=slots)
+                killed=controls['stopped'](),maxPositions=MAX_POSITIONS,maxPerSymbol=1,latestScan=scans,paperSlots=slots)
 
 def sweep_scorecard():
     """Public projection. Never send the raw worker status, errors, positions or ledger."""
@@ -397,6 +395,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 out={k:data[k] for k in top.split()}
                 if any(type(v)!=int or v<0 for v in out.values()):raise ValueError()
                 out.update(mode='CHEF_BRAIN_1',liveOrders=False,scannerAt=stamp,forwardActive=data['forwardActive'] is True,markets={})
+                out.update(killed=controls['stopped'](),scalp=scalp_summary())
                 cor=data['correlation']
                 out['correlation']=cor if type(cor) in (int,float) and -1<=cor<=1 else None
                 for symbol in SYMBOLS:

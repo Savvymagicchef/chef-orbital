@@ -10,6 +10,8 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+import runpy as _runner
+controls = _runner.run_path(str(ROOT / 'chef_controls.py'))
 JOURNAL = ROOT / 'sweep_paper_journal.jsonl'
 STATUS = ROOT / 'sweep_paper_status.json'
 POLL = 15
@@ -286,6 +288,7 @@ def scan_slot(symbol,state,events,t):
         decision=sig['reason']
         if sig['side']:
             if state['position'] or state.get('busyThrough',0)>=slot: decision='OCCUPIED'
+            elif controls['stopped'](): decision='PAUSED'
             elif now()-slot>ENTRY_GRACE: decision='LATE_OBSERVATION'
             else:
                 q=quote(symbol,source)
@@ -302,6 +305,17 @@ def scan_slot(symbol,state,events,t):
         events.insert(0,dict(event='SCAN',venue=source,signal=sig,decision=decision))
         state.update(bar=slot,decision=decision,venue=source)
     return state,events
+
+def commit_scan(path,symbol,row,events):
+    with controls['guard']() as paused:
+        if paused and any(e['event']=='OPEN' for e in events):
+            # Pause may have arrived while waiting for a quote.
+            events[:]=[e for e in events if e['event']!='OPEN']
+            for e in events:
+                if e['event']=='SCAN': e['decision']='PAUSED'
+            row.pop('mark',None)
+            row.update(decision='PAUSED',position=None)
+        store(path,symbol,row,events)
 
 def report(path):
     totals={s:dict(closed=0,wins=0,flat=0,excluded=0,totalR=0.0,signals=0,opened=0) for s in SYMBOLS}
@@ -385,7 +399,7 @@ def run():
                 issues[s]=type(err).__name__+' '+str(err)[:90]
                 continue
             if events:
-                store(JOURNAL,s,row,events)
+                commit_scan(JOURNAL,s,row,events)
                 announce(s,events)
                 if any(e['event'] not in ('SCAN','PEAK') or (e['event']=='SCAN' and e['signal']['side']) for e in events):
                     totals=report(JOURNAL)
