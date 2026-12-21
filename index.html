@@ -335,7 +335,7 @@
     100% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.85); }
   }
 </style>
-<meta name="chef-build" content="CCC_V16_GLASS_HOME_01">
+<meta name="chef-build" content="CCC_V16_GALAXY_02">
 <style>
 html, body { display: block; height: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .app-container { margin: 0 auto; justify-content: flex-start; align-content: flex-start; height: 100svh; height: 100dvh; min-height: 0; }
@@ -772,8 +772,39 @@ body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh -
 #brainPanel #bnRows .bnCoin div{flex:1;min-width:0}
 #brainPanel #bnRows .bnCoin div:first-child{flex:1.12}
 @media(max-width:370px){#brainPanel .bnCoin b{font-size:12px}#brainPanel #bnRows .bnCoin div:first-child{flex:1.2}}
+</style>
+<style>
+/* The same sky continues behind the station, panels, dock and safe areas. */
+body { isolation:isolate; }
+#orbitalSky {
+  position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at 25% 68%,#102963,transparent 67%),#030516;
+}
+.app-container { overflow-y:auto; overscroll-behavior:contain; }
+.app-container .stage-viewport {
+  border:0; border-radius:0; box-shadow:none; background:transparent;
+  min-height:200px; flex-grow:1;
+}
+.app-container .stage-viewport:fullscreen { background:#020617; }
+.app-container header, .app-container .card, .app-container .coin-tab {
+  background:linear-gradient(145deg,#101c37ed,#060c20c9);
+}
+body.radar-home,body.radar-home #ccc-cockpit { background:transparent; }
+#ccc-cockpit .ship #commandDrawer {
+  background:linear-gradient(155deg,#10243ae8,#040b20df 32%,#0b1026d9 68%,#142037e0);
+  border-color:transparent; box-shadow:none;
+}
+#ccc-cockpit .space { background:none; }
+body.radar-home #ccc-cockpit .ship #commandDrawer:has(.screen:not([hidden])) {
+  background:linear-gradient(#0c1933ee 0%,#06122baa 10%,#04081546 28%,#03091830 48%,#0b1229b3 69%,#112038d9 100%);
+}
+#ccc-cockpit .space .stars {
+  opacity:1;
+  background:linear-gradient(#050b1d9c,transparent 34%,transparent 75%,#050b1d6b);
+}
 </style></head>
 <body>
+<canvas id="orbitalSky" aria-hidden="true"></canvas>
 
 <div class="app-container">
   <!-- HEADER -->
@@ -862,7 +893,7 @@ body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh -
 <script>
 (function (root) {
   'use strict';
-  const BUILD = 'CCC_V16_GLASS_HOME_01';
+  const BUILD = 'CCC_V16_GALAXY_02';
   const startedAt = new Date().toISOString();
   const events = [];
   let frames = 0, paints = 0, delayedFrames = 0, maxFrameGapMs = 0;
@@ -955,7 +986,7 @@ body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh -
   const SCENE = { width: 1600, height: 1200 };
   const SKY_EXTRA_PX = 60;
   function fitScene(width, height, skyExtra = SKY_EXTRA_PX) {
-    const sky = Math.min(Math.max(skyExtra, 0), Math.max(height, 0));
+    const sky = Math.min(Math.max(skyExtra, 0), Math.max(0, height * .08, height - width * .75));
     const scale = Math.max(0, Math.min(width / SCENE.width, (height - sky) / SCENE.height));
     return { scale, x: (width - SCENE.width * scale) / 2, y: sky + (height - sky - SCENE.height * scale) / 2, sky };
   }
@@ -1253,7 +1284,71 @@ body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh -
     context.restore();
     if (bannerUntil && book.clock >= bannerUntil) { banner.style.display = 'none'; bannerUntil = 0; }
   }
+  // Reuse only the uninterrupted nebula above the decks, once per layout.
+  const skyCanvas = doc.getElementById('orbitalSky');
+  function paintSky() {
+    const ctx = skyCanvas.getContext('2d');
+    if (!ctx || !background.naturalWidth) return;
+    const w = skyCanvas.clientWidth, h = skyCanvas.clientHeight;
+    if (!w || !h) return;
+    const ratio = Math.min(root.devicePixelRatio || 1, 2, 2560/Math.max(w,h));
+    const sw = Math.round(w*ratio), sh = Math.round(h*ratio);
+    if (skyCanvas.width === sw && skyCanvas.height === sh && skyCanvas.dataset.ready) return;
+    skyCanvas.width = sw; skyCanvas.height = sh;
+    ctx.setTransform(sw/w,0,0,sh/h,0,0);
+    const sourceW = background.naturalWidth * .696;
+    const sourceH = background.naturalWidth * .307;
+    const zoom = Math.max(1/1.75, Math.min(1.32, Math.max(w,h)/1680));
+    const tileW=sourceW*zoom, tileH=sourceH*zoom;
+    // Feather overlapping patches to avoid a repeating rectangular edge.
+    ctx.fillStyle='#02051b'; ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation='screen';
+    const tile = doc.createElement('canvas');
+    tile.width=Math.ceil(sourceW); tile.height=Math.ceil(sourceH);
+    const ink = tile.getContext('2d');
+    if (!ink) return;
+    const fade=(x,y)=>{
+      const g=ink.createLinearGradient(0,0,x,y);
+      for (const [at,alpha] of [[0,0],[.22,1],[.78,1],[1,0]]) g.addColorStop(at,'rgba(0,0,0,'+alpha+')');
+      ink.fillStyle=g; ink.fillRect(0,0,tile.width,tile.height);
+    };
+    ink.drawImage(background,0,0,sourceW,sourceH,0,0,tile.width,tile.height);
+    ink.globalCompositeOperation='destination-in';
+    fade(tile.width,0); fade(0,tile.height);
+    for(let i=-1,y=-tileH*.47; y<h; i++,y+=tileH*.78){
+      const offset=((i+10)*.382%1)*tileW*.78;
+      for(let j=0,x=offset-tileW; x<w; j++,x+=tileW*.78){
+        ctx.save();
+        ctx.translate(x+tileW/2,y+tileH/2);
+        if ((i+j)%2) ctx.rotate(Math.PI);
+        ctx.drawImage(tile,-tileW/2,-tileH/2,tileW,tileH);
+        ctx.restore();
+      }
+    }
+    ctx.globalCompositeOperation='source-over';
+    const shade=ctx.createLinearGradient(0,0,0,h);
+    for (const [stop,alpha] of [[0,.37],[.24,.58],[.46,.18],[.75,.11],[1,.36]]) {
+      shade.addColorStop(stop,'rgba(2,5,21,'+alpha+')');
+    }
+    ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+    skyCanvas.dataset.ready='true';
+  }
+
+  function blendStation(ctx, slices) {
+    if (doc.fullscreenElement === stage) return;
+    const [x,y,w,h] = slices.deck.destination;
+    ctx.save();
+    ctx.globalCompositeOperation='destination-in';
+    const sides=ctx.createLinearGradient(x,0,x+w,0);
+    const edges=ctx.createLinearGradient(0,y-slices.sky.destination[3],0,y+h);
+    for(const [mask,offsets] of [[sides,[0,.04,.96,1]],[edges,[0,.29,.962,1]]]){
+      offsets.forEach((n,i)=>mask.addColorStop(n,i===0||i===3?'transparent':'black'));
+      ctx.fillStyle=mask;ctx.fillRect(0,0,width,height);
+    }
+    ctx.restore();
+  }
   function resize() {
+    paintSky();
     width = stage.clientWidth; height = stage.clientHeight;
     const dpr = Math.min(root.devicePixelRatio || 1, 3);
     canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
@@ -1266,6 +1361,7 @@ body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh -
       if (slices) {
         backgroundContext.drawImage(background, ...slices.sky.source, ...slices.sky.destination);
         backgroundContext.drawImage(background, ...slices.deck.source, ...slices.deck.destination);
+        blendStation(backgroundContext,slices);
         backgroundReady = true;
       }
     }
@@ -1304,7 +1400,11 @@ body.radar-home #ccc-cockpit .ship #commandDrawer{height:min(754px,calc(100dvh -
   root.addEventListener('resize', resize);
   root.addEventListener('pagehide', () => { root.cancelAnimationFrame(request); request = 0; previous = null; });
   root.addEventListener('pageshow', () => { updateCalendar(); sync(); });
-  if (typeof root.ResizeObserver === 'function') new root.ResizeObserver(resize).observe(stage);
+  if (typeof root.ResizeObserver === 'function') {
+    const sizes = new root.ResizeObserver(resize);
+    sizes.observe(stage);
+    sizes.observe(skyCanvas);
+  }
   if (typeof root.IntersectionObserver === 'function') new root.IntersectionObserver(entries => { visible = entries[0].isIntersecting; sync(); }).observe(stage);
   function assetFailed() {
     failed = true;
