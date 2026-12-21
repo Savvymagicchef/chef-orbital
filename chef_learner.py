@@ -7,6 +7,32 @@ SCALP_PATH = os.path.expanduser("~/chef_bridge/scalp_paper_journal.jsonl")
 MODEL_PATH = os.path.expanduser("~/chef_bridge/learned_weights.json")
 
 MIN_SAMPLES_TO_ACT = 25
+KILL_SWITCH_PATH = os.path.expanduser("~/chef_bridge/brain_kill_switch.json")
+DECISION_LOG_PATH = os.path.expanduser("~/chef_bridge/brain_decisions.jsonl")
+
+def is_brain_killed():
+    if os.path.exists(KILL_SWITCH_PATH):
+        try:
+            return bool(json.load(open(KILL_SWITCH_PATH, "r", encoding="utf-8")).get("killed", False))
+        except Exception:
+            pass
+    return False
+
+def set_brain_killed(killed):
+    state = {"killed": bool(killed), "updatedAt": datetime.now(timezone.utc).isoformat()}
+    with open(KILL_SWITCH_PATH, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+    return state
+
+def log_brain_decision(entry):
+    try:
+        with open(DECISION_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(dict(entry, ts=datetime.now(timezone.utc).isoformat())) + "\n")
+    except Exception:
+        pass
+
+AUTO_PROMOTE_RULES = False  # Mike Poarch / Trinity Gillens rule: log & propose, never silently rewrite live rules
+LOG_CONTEXT_ONLY = True     # Log entropy/Kalman context first; prove value before blocking valid entries
 
 def _sigmoid(z):
     z = max(-20.0, min(20.0, z))
@@ -164,6 +190,11 @@ def score_setup(snap, open_positions_count=0):
     if not model:
         model = train_model()
 
+    if is_brain_killed():
+        res = {"mode": "KILL_SWITCH_FROZEN", "samples": int(model.get("sampleCount") or 0), "winProb": 0.5, "entropy": float(snap.get("entropy") or 0.65), "kalmanZ": float(snap.get("kalmanZ") or 0.0), "riskMult": 1.0, "allow": True, "reason": "Kill switch active — running pure 1.0x baseline rules"}
+        log_brain_decision(dict(res, symbol=snap.get("symbol")))
+        return res
+
     n = int(model.get("sampleCount") or 0)
     entropy = float(snap.get("entropy") or 0.65)
     kalman_z = float(snap.get("kalmanZ") or 0.0)
@@ -176,7 +207,7 @@ def score_setup(snap, open_positions_count=0):
     blended_p = (0.65 * ml_prob + 0.35 * bayes_p) if n >= MIN_SAMPLES_TO_ACT else 0.50
 
     # Immediate Information-Theory Chop Gate (always active)
-    if entropy > 0.90:
+    if entropy > 0.90 and not LOG_CONTEXT_ONLY:
         return {
             "mode": "ENTROPY_VETO",
             "samples": n,
@@ -197,7 +228,7 @@ def score_setup(snap, open_positions_count=0):
     if open_positions_count >= 2:
         quarter_kelly_mult = round(quarter_kelly_mult * 0.75, 2)
 
-    if n < MIN_SAMPLES_TO_ACT:
+    if n < MIN_SAMPLES_TO_ACT or not AUTO_PROMOTE_RULES:
         return {
             "mode": "BRAIN_OBSERVING",
             "samples": n,
@@ -221,7 +252,7 @@ def score_setup(snap, open_positions_count=0):
             "reason": f"Low Bayesian edge (prob={blended_p*100:.0f}%, Kelly={full_kelly:+.2f})"
         }
 
-    return {
+    out_res = {
         "mode": "MATHEMATICIAN_ACTIVE",
         "samples": n,
         "winProb": round(blended_p, 3),
@@ -231,6 +262,8 @@ def score_setup(snap, open_positions_count=0):
         "allow": True,
         "reason": f"Prob={blended_p*100:.0f}% | KellyMult={quarter_kelly_mult:.2f}x | Entropy={entropy:.2f}"
     }
+    log_brain_decision(dict(out_res, symbol=snap.get("symbol")))
+    return out_res
 
 if __name__ == "__main__":
     print(json.dumps(train_model(), indent=2))

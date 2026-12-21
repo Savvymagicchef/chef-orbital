@@ -322,6 +322,7 @@ def get_brain_payload():
             model = {}
     return {
         "model": model,
+        "killed": chef_learner.is_brain_killed(),
         "symbols": LATEST_BRAIN,
         "openShadowSweeps": len(SHADOW_OPEN_TRADES),
         "openShadowScalps": len(chef_scalper.OPEN_SCALPS),
