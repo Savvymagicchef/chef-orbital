@@ -279,6 +279,17 @@ def process(db, symbol, bars, source, now):
             ev['decision']='WAIT'
     return ev
 
+_brain_capture=None
+def record_scan(ev,bars):
+    global _brain_capture
+    try:
+        if _brain_capture is None:
+            import runpy
+            _brain_capture=runpy.run_path(str(ROOT/'chef_learner.py'))['capture']
+        _brain_capture(ev,bars,calc_atr)
+    except Exception as exc:
+        print('Observation unavailable',type(exc).__name__,flush=True)
+
 def scan_once():
     for sym in SYMBOLS:
         now = int(time.time()*1000)
@@ -287,6 +298,7 @@ def scan_once():
             bars,venue = fetch_m15_bars(sym,slot)
             now = int(time.time()*1000)
             ev = process(DB,sym,bars,venue,now)
+            record_scan(ev,bars)
             # Surface the active rule in the existing read-only Orbital reason line.
             if "adx14" in ev:
                 comparison = "pass" if ev["adxPass"] else "below minimum"
@@ -297,6 +309,24 @@ def scan_once():
             ev = dict(symbol=sym,status='WAIT',side='WAIT',reason='History or ledger unavailable',observed=now)
         with LOCK:
             SCANS[sym]=ev
+
+
+LATEST_BRAIN = {}
+
+def get_brain_payload():
+    model = {}
+    if os.path.exists(chef_learner.MODEL_PATH):
+        try:
+            model = json.load(open(chef_learner.MODEL_PATH, "r", encoding="utf-8"))
+        except Exception:
+            model = {}
+    return {
+        "model": model,
+        "symbols": LATEST_BRAIN,
+        "openShadowSweeps": len(SHADOW_OPEN_TRADES),
+        "openShadowScalps": len(chef_scalper.OPEN_SCALPS),
+        "liveTicks": chef_scalper.LIVE_TICKS
+    }
 
 def autonomous_loop():
     while True:
@@ -310,6 +340,37 @@ def get_status_payload():
         slots = dict(con.execute("SELECT symbol,outcome FROM attempts WHERE outcome IN ('OPEN','PENDING','REVIEW')"))
     return dict(mode="CHEF_DRY_1",brokerConnected=False,liveTradingEnabled=False,
                 maxPositions=MAX_POSITIONS,maxPerSymbol=1,latestScan=scans,paperSlots=slots)
+
+def sweep_scorecard():
+    """Public projection. Never send the raw worker status, errors, positions or ledger."""
+    with (ROOT/'sweep_paper_status.json').open('rb') as source:
+        raw=source.read(65537)
+    if len(raw)>65536:
+        raise ValueError()
+    src=json.loads(raw)
+    at=src['updated']
+    now=int(time.time()*1000)
+    if (src['mode']!='SWEEP_PAPER_1' or src['live'] is not False or
+        type(at) is not int or not 0<at<=now+2000 or type(src['errors']) is not dict):
+        raise ValueError()
+    summary={}
+    for sym in SYMBOLS:
+        row=src['summary'][sym]
+        n,w,f,opened,excluded=(row[k] for k in ('closed','wins','flat','opened','excluded'))
+        net=row['totalR']
+        if (any(type(i) is not int or not 0<=i<=10**8 for i in (n,w,f,opened,excluded)) or
+            type(net) not in (int,float) or not math.isfinite(net) or (not n and net!=0) or
+            w+f>n or opened-n-excluded not in (0,1)):
+            raise ValueError()
+        book=src['books'][sym]
+        bar=book['bar']
+        if (type(bar) is not int or bar%M or bar>at or
+                (book['position'] is not None) != bool(opened-n-excluded)):
+            raise ValueError()
+        summary[sym]=dict(closed=n,wins=w,flat=f,open=opened-n-excluded,excluded=excluded,
+                          totalR=round(net,10),current=sym not in src['errors'] and bar==now//M*M)
+    return dict(mode='SWEEP_PAPER_1',live=False,updated=at,summary=summary)
+
 
 class BridgeHandler(BaseHTTPRequestHandler):
     def log_message(self,*args):
@@ -325,6 +386,34 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         path = self.path.partition('?')[0]
+        if path == '/api/brain':
+            try:
+                data=json.loads((ROOT/'brain_status.json').read_bytes())
+                if data.get('mode')!='CHEF_BRAIN_1' or data.get('liveOrders') is not False:raise ValueError()
+                with LOCK:
+                    stamp=min(SCANS.get(k,{}).get('observed',0) if 'adx14' in SCANS.get(k,{}) else 0 for k in SYMBOLS)
+                top='updated captured scored excluded quotes sweepAt sweepScans sweepCloses faults nativeAt forwardAt bidAt traceAt volAt'
+                out={k:data[k] for k in top.split()}
+                if any(type(v)!=int or v<0 for v in out.values()):raise ValueError()
+                out.update(mode='CHEF_BRAIN_1',liveOrders=False,scannerAt=stamp,forwardActive=data['forwardActive'] is True,markets={})
+                cor=data['correlation']
+                out['correlation']=cor if type(cor) in (int,float) and -1<=cor<=1 else None
+                for symbol in SYMBOLS:
+                    r=data['markets'].get(symbol)
+                    if not r:continue
+                    cell={k:r[k] for k in 'bar entropy z count quarterKelly posterior prediction trainedOn score baseline pips'.split()}
+                    if any(v is not None and type(v) not in (int,float) for v in cell.values()) or r['venue'] not in ('Coinbase','Kraken'):raise ValueError()
+                    out['markets'][symbol]=dict(cell,venue=r['venue'])
+                body=json.dumps(out,allow_nan=False).encode()
+            except Exception:
+                return self.reply(503)
+            return self.reply(200,body,'application/json')
+        if path == '/api/sweep':
+            try:
+                body=json.dumps(sweep_scorecard(),allow_nan=False).encode()
+            except Exception:
+                return self.reply(503)
+            return self.reply(200,body,'application/json')
         if path == '/api/status':
             try:
                 data = json.dumps(get_status_payload(),allow_nan=False).encode()
