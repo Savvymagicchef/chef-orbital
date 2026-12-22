@@ -802,6 +802,40 @@ body.radar-home #ccc-cockpit .ship #commandDrawer:has(.screen:not([hidden])) {
   opacity:1;
   background:linear-gradient(#050b1d9c,transparent 34%,transparent 75%,#050b1d6b);
 }
+#rfLaunch,#rfPanel {color:#ecf7ff;font:500 12px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;box-sizing:border-box}
+#rfLaunch {display:flex;align-items:center;gap:8px;flex:none;margin-top:8px;-webkit-tap-highlight-color:transparent;width:100%;min-height:47px;border-radius:15px;padding:6px 12px;cursor:pointer;
+ background:linear-gradient(105deg,#254469ed,#08122bf5 41%,#241d4eee);border:1px solid #77deff80;box-shadow:inset 0 1px 0 #fff2}
+#rfLaunch>span:first-child {font-size:14px;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:5px;line-height:1.1;font-weight:750}
+#rfLaunch svg {color:#83ecff;grid-row:span 2;filter:drop-shadow(0 0 5px #20c5ff)}
+#rfLaunch small {font-size:9px;letter-spacing:.19em;text-align:left;color:#8eeaff}
+#rfStrip {flex:1;display:flex;justify-content:space-evenly;color:#c7dcfa;font-size:11px}
+#rfStrip b {display:block;font-size:13px}
+#rfLaunch>span:last-child {font-size:21px;color:#85e3ff}
+#rfPanel {margin:auto;width:min(452px,95vw);max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)));overflow:auto;overscroll-behavior:contain;
+ border:1px solid #92d5ff73;border-radius:26px;padding:18px;background:radial-gradient(ellipse at -5% 0%,#15486aaf,transparent 42%),radial-gradient(ellipse at 100% 80%,#51278166,transparent 65%),#040d21f5;
+ box-shadow:0 24px 90px #02051dd9,inset 0 1px 1px #fff3}
+#rfPanel::backdrop {background:#0104148f;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#rfPanel h2 {font-size:27px;letter-spacing:-1px;line-height:1.2;margin:3px 0 0}
+#rfPanel small {color:#8eeaff;font-size:10px;letter-spacing:.15em;font-weight:750}
+#rfPanel button {width:44px;height:44px;cursor:pointer;border-radius:50%;border:1px solid #b7d8ff40;background:#ffffff0b;color:#daefff;font-size:25px}
+#rfPanel p {color:#b4cce4;margin:8px 0 0;font-size:12px}
+#rfPanel .rfLine {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#rfPanel #rfStatus {color:#91ecda;font-size:11px;font-weight:650}
+#rfPanel #rfStatus[data-wait] {color:#ffcf89}
+#rfPanel article {margin-top:10px;padding:11px 13px;color:#c1d4ea;border-radius:16px;
+ background:linear-gradient(125deg,#91d7ff16,#767aff0b);border:1px solid #accaff32}
+#rfPanel strong {font-size:16px;color:white}
+#rfPanel .rfRail {height:5px;border-radius:6px;position:relative;background:linear-gradient(90deg,#fd7794ad,#a9679554 25%,#20c0da44 25%,#42f3c393);margin:11px 3px}
+#rfPanel .rfRail:before,#rfPanel .rfRail:after {content:"";position:absolute;top:-3px;height:11px;width:1px;background:#f1f7ffb5;left:25%}
+#rfPanel .rfRail:after {left:12.5%;background:#ff9faf}
+#rfPanel .rfRail i {position:absolute;top:-3px;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px #78dfff;transform:translateX(-50%)}
+#rfPanel .rfTotals {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:9px}
+#rfPanel .rfTotals div {border-left:2px solid #a8a3ff;padding-left:9px;color:#cce2ff}
+#rfPanel .rfTotals b {display:block;font-size:18px}
+#rfPanel .rfSummary {margin-top:15px}
+#rfPanel .rfUp,#rfStrip .rfUp {color:#72f5ce}
+#rfPanel .rfDown,#rfStrip .rfDown {color:#ff9daf}
+@media(max-width:370px){#rfPanel {padding:12px;font-size:11px}#rfLaunch {padding:5px;gap:3px}#rfStrip b{font-size:11px}#rfPanel article{padding:9px}}
 </style></head>
 <body>
 <canvas id="orbitalSky" aria-hidden="true"></canvas>
@@ -828,6 +862,10 @@ body.radar-home #ccc-cockpit .ship #commandDrawer:has(.screen:not([hidden])) {
     </div>
   </header>
 
+  <button type="button" id="rfLaunch" aria-haspopup="dialog" aria-controls="rfPanel">
+    <span><svg width="15" height="17" viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M9 0H15L9 7H15L3 18L7 10H1Z"/></svg>Rapid Fire<small>PAPER · PIPS</small></span>
+    <span id="rfStrip">Connecting…</span><span aria-hidden="true">›</span>
+  </button>
   <!-- ROW 1: TOP 3 TABS -->
   <div class="top-ledger">
     <div class="card">
@@ -2349,6 +2387,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
      if(k==='command')p.hidden=!on;
      else p.style.display=on?(k==='chart'?'flex':'block'):'none';
    }
+   document.dispatchEvent(new Event('chef:panel'));
    if(name==='command'){
      if(!drawer.style.getPropertyValue('--station'))drawer.style.setProperty('--station','url("'+byId('stationBackground').src+'")');
      drawer.scrollTop=0;refresh();clock=setInterval(refresh,1000);
@@ -2418,10 +2457,12 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  for(const button of ship.querySelectorAll('.actions button'))button.onclick=()=>{armed=mode.value==='preview'&&button===q('.arm');refresh()};
  document.addEventListener('visibilitychange',()=>{if(document.hidden){armed=false;if(!['sweep','brain'].includes(mode.value))mode.value='paper'}else {bnNext=0;sweepFetched=0;refresh()}});
  window.addEventListener('pageshow',()=>refresh());
- switchTo(location.hash==='#floor'?null:'command');
+ switchTo(['#floor','#rapid'].includes(location.hash)?null:'command');
  function openSweep(){if(location.hash==='#sweep'){if(drawer.hidden)switchTo('command');mode.value='sweep';mode.onchange()}}
  window.addEventListener('hashchange',openSweep);
  openSweep();
+ function floorRoute(){if(['#rapid','#floor'].includes(location.hash))switchTo(null)}
+ window.addEventListener('hashchange',floorRoute);
  function openBrain(){if(location.hash==='#brain'){if(drawer.hidden)switchTo('command');mode.value='brain';mode.onchange()}}
  window.addEventListener('hashchange',openBrain);
  openBrain();
@@ -2873,6 +2914,103 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  if(window.first86)accept(window.first86);
 })();
 
+</script>
+<dialog id="rfPanel" aria-labelledby="rfTitle">
+  <div class="rfLine">
+    <div><small>COINBASE · PAPER ONLY</small><h2 id="rfTitle">Rapid Fire</h2></div>
+    <button type="button" aria-label="Close Rapid Fire">×</button>
+  </div>
+  <p>M1 + M5 · 0.26 lots · 30 pip target</p>
+  <p id="rfStatus" role="status"></p>
+  <div id="rfCards"></div>
+  <div id="rfResults"></div>
+  <p>Open pips track the 10-pip stop. The 5-pip comparison uses the same entry. Quotes include spread. Fees and execution delays are excluded.</p>
+</dialog>
+<script>
+(()=>{
+  const get=id=>document.getElementById(id);
+  const launch=get('rfLaunch'),panel=get('rfPanel'),strip=get('rfStrip'),status=get('rfStatus');
+  const cards=get('rfCards'),results=get('rfResults'),coins=['XRP','DOGE','XLM'];
+  const mirror=location.hostname.endsWith('.github.io');
+  const signed=n=>(n>0?'+':'')+n.toFixed(2);
+  const tone=n=>n>0?'rfUp':n<0?'rfDown':'';
+  const price=n=>n.toFixed(6).replace(/0$/,'');
+  const clock=t=>new Date(t).toISOString().slice(11,19);
+  const stateLabels={WAIT:'Waiting for signal',EXCLUDED:'Coverage interrupted · excluded',NO_USABLE_QUOTE:'No usable quote',
+    PAUSED:'Entry paused',LATE_OR_MISSING_CANDLES:'Waiting for candles',SPREAD_VETO:'Spread too wide'};
+  function reset(msg){
+    strip.textContent=msg;status.textContent=msg;status.dataset.wait='';cards.replaceChildren();results.replaceChildren();
+  }
+  function paint(d){
+    const now=Date.now(), c=d.comparison;
+    const fresh=t=>Number.isSafeInteger(t)&&now-t>=-2000&&now-t<15000;
+    if(d.live!==false||d.mode!=='RAPID_PAPER_1'||!fresh(d.updated)||
+       !['paired','excluded','spreadIneligible','fivePips','tenPips','fiveWins','tenWins'].every(k=>Number.isFinite(c[k])))throw Error();
+    let mini='',all='',count=0;
+    for(const coin of coins){
+      const r=d.markets[coin+'USD'], open=r?.state==='OPEN';
+      if(!open&&r?.state!=='CLOSED'){
+        mini+='<span>'+coin+'<b>—</b></span>';
+        all+='<article class="rfLine"><strong>'+coin+'</strong>'+(stateLabels[r?.state]||'Awaiting data')+'</article>';
+        continue;
+      }
+      if(!['BUY','SELL'].includes(r.side)||![r.entry,r.price,r.tp,r.sl,r.pips,r.at].every(Number.isFinite)||
+         (open&&!fresh(r.at)))throw Error();
+      if(open)count++;
+      const five=r.five==='CLOSED'?signed(r.fivePips)+' closed':r.five==='OPEN'?price(r.fiveSL):'Spread excluded';
+      mini+='<span>'+coin+'<b class="'+(open?tone(r.pips):'')+'">'+(open?signed(r.pips):'Closed')+'</b></span>';
+      all+='<article><div class="rfLine"><strong>'+coin+' <span class="'+(r.side==='BUY'?'rfUp':'rfDown')+'">'+r.side+'</span></strong>'+
+        '<strong class="'+tone(r.pips)+'">'+signed(r.pips)+' pips</strong></div>'+
+        '<div class="rfLine"><span>Entry '+price(r.entry)+'</span><span>'+(open?(r.side==='BUY'?'Bid ':'Ask '):'Exit ')+price(r.price)+'</span></div>'+
+        '<div class="rfRail" aria-hidden="true"><i style="left:'+Math.max(0,Math.min(100,(r.pips+10)*2.5))+'%"></i></div>'+
+        '<div class="rfLine"><span>SL 10 · '+price(r.sl)+'</span><span>TP · '+price(r.tp)+'</span></div>'+
+        '<div class="rfLine"><span>SL 5 · '+five+'</span><span>'+(open?'Open':'Closed')+' · '+clock(r.at)+'</span></div></article>';
+    }
+    strip.innerHTML=mini;cards.innerHTML=all;
+    status.toggleAttribute('data-wait',d.paused);
+    status.textContent=(d.paused?'Entries paused':count+' open')+' · '+clock(d.updated)+' UTC';
+    const total=(label,p,w)=>'<div>'+label+' pip stop<b class="'+tone(p)+'">'+signed(p)+' pips</b>'+w+(w===1?' win':' wins')+'</div>';
+    results.innerHTML='<div class="rfSummary"><small>'+c.paired+' COMPLETED PAIRS</small><div class="rfTotals">'+
+      total(5,c.fivePips,c.fiveWins)+total(10,c.tenPips,c.tenWins)+'</div><p>'+c.excluded+' interrupted · '+c.spreadIneligible+' spread exclusions</p></div>';
+  }
+  let inflight, timer, expiry;
+  function visible(){return !document.hidden&&(panel.open||(!document.body.classList.contains('radar-home')&&
+    !document.querySelector('#ccc-cockpit [data-dest][aria-pressed=true]')))}
+  function update(){
+    clearTimeout(timer);
+    if(mirror){reset('Open on CHEF Live ›');return}
+    if(!visible()){inflight?.abort();return}
+    if(inflight)return;
+    const controller=new AbortController();inflight=controller;
+    const timeout=setTimeout(()=>controller.abort(),4500);
+    fetch('/api/rapid',{cache:'no-store',signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json()})
+      .then(d=>{
+        paint(d);
+        const stamps=Object.values(d.markets).filter(r=>r.state==='OPEN').map(r=>r.at);
+        clearTimeout(expiry);
+        expiry=setTimeout(()=>reset('Waiting for fresh data'),Math.min(...stamps,d.updated)+15000-Date.now());
+      }).catch(()=>reset('Feed unavailable')).finally(()=>{
+        clearTimeout(timeout);inflight=null;if(visible())timer=setTimeout(update,2500);
+      });
+  }
+  function open(){
+    if(mirror){location.assign('https://cheforbital.com/#rapid');return}
+    if(!panel.open)panel.showModal();
+    update();
+  }
+  launch.onclick=open;
+  panel.querySelector('button').onclick=()=>panel.close();
+  panel.onclose=()=>{
+    if(location.hash==='#rapid')history.replaceState(null,'','#floor');
+    launch.focus({preventScroll:true});update();
+  };
+  function route(){if(location.hash==='#rapid')open();else if(panel.open)panel.close();else update()}
+  addEventListener('hashchange',route);
+  addEventListener('pageshow',update);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset('Refreshing…');update()});
+  document.addEventListener('chef:panel',update);
+  route();
+})();
 </script>
 </body>
 </html>

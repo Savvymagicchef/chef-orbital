@@ -371,6 +371,91 @@ def sweep_scorecard():
     return dict(mode='SWEEP_PAPER_1',live=False,updated=at,summary=summary)
 
 
+def rapid_scorecard():
+    """Read a bounded snapshot of the Coinbase paper trial. Never return raw rows."""
+    with (ROOT / 'scalp_paper_status.json').open('rb') as src:
+        data = json.loads(src.read(65536))
+    mode, stream = 'SCALP_PAPER_2', 'CB_L2_30_10_5_V1'
+    stamp = data['updated']
+    now = int(time.time()*1000)
+    if (data['live'] is not False or data['mode'] != mode or data['stream'] != stream or
+            data['profile'] != 'M1_M5_30_10_V1' or data['lots'] != .26 or
+            data['tpPips'] != 30 or data['slPips'] != 10 or
+            type(stamp) is not int or not 0 <= now-stamp <= 15000 or
+            data['timing']['connected'] is not True or data['faults'] != 0):
+        raise ValueError('No fresh paper stream')
+
+    def number(value):
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError('Bad paper value')
+        return value
+
+    c = data['comparison']
+    summary = {k: c[k] for k in ('paired','excluded','spreadIneligible','fiveWins','tenWins')}
+    if (any(type(n) is not int or n < 0 for n in (*summary.values(),data['open'])) or
+            max(summary['fiveWins'],summary['tenWins']) > summary['paired']):
+        raise ValueError('Invalid counts')
+    for k in ('fivePips','tenPips'):
+        summary[k] = number(c[k])
+
+    # Status is atomically published every two seconds. Ignore later events
+    # until the next snapshot, especially when a close races this read.
+    with (ROOT / 'scalp_rapid_3010.jsonl').open('rb') as src:
+        start = max(0, src.seek(0,2)-131072)
+        src.seek(start)
+        lines = src.read(131072).split(b'\n')[int(start > 0):-1]
+    markets = {}
+    for line in reversed(lines):
+        row = json.loads(line)
+        if row.get('stream') != stream or row['at'] > stamp:
+            continue
+        sym, state = row['symbol'], row['status']
+        if sym in markets or state == 'OCCUPIED':
+            continue
+        if sym not in SYMBOLS or row['mode'] != mode or type(row['at']) is not int:
+            raise ValueError('Invalid paper record')
+        if state not in ('OPENED','MARK','CLOSED'):
+            label = state if state in ('WAIT','PAUSED','NO_USABLE_QUOTE','LATE_OR_MISSING_CANDLES',
+                                         'SPREAD_VETO','EXCLUDED') else 'UNAVAILABLE'
+            markets[sym] = dict(state=label,at=row['at'])
+            continue
+        side = row['side']
+        q = row['mark']
+        if (side not in ('BUY','SELL') or row['profile'] != data['profile'] or
+                row['pipSize'] != .0001 or row['lots'] != .26 or q['symbol'] != sym or
+                not 0 < number(q['bid']) < number(q['ask']) or
+                type(q['received']) is not int or not 0 < q['received'] <= stamp):
+            raise ValueError('Wrong price source')
+        entry, sl, tp = (number(row[k]) for k in ('entry','sl','tp'))
+        sign = 1 if side == 'BUY' else -1
+        if (entry <= 0 or abs(sign*(entry-sl)-.001)>1e-9 or abs(sign*(tp-entry)-.003)>1e-9):
+            raise ValueError('Unexpected levels')
+        five = row['five']
+        alt = five['status']
+        if alt not in ('OPEN','CLOSED','SPREAD_INELIGIBLE'):
+            raise ValueError('Unknown stop')
+        if alt != 'SPREAD_INELIGIBLE' and abs(sign*(entry-number(five['sl']))-.0005)>1e-9:
+            raise ValueError('Unexpected five-pip stop')
+        if state == 'CLOSED':
+            if alt == 'OPEN':
+                raise ValueError('Incomplete comparison')
+            price, pips = number(row['exitPrice']), number(row['netPips'])
+        else:
+            if now-q['received'] > 15000:
+                raise ValueError('Old mark')
+            price = q['bid'] if sign == 1 else q['ask']
+            pips = round(sign*(price-entry)*10000, 4)
+        markets[sym] = dict(state='CLOSED' if state=='CLOSED' else 'OPEN',
+                            side=side, at=q['received'], entry=entry, price=price,
+                            sl=sl, tp=tp, pips=pips, five=alt,
+                            fiveSL=None if alt=='SPREAD_INELIGIBLE' else number(five['sl']),
+                            fivePips=number(five['netPips']) if alt=='CLOSED' else None)
+    if sum(m['state']=='OPEN' for m in markets.values()) != data['open']:
+        raise ValueError('Inconsistent snapshot')
+    return dict(mode='RAPID_PAPER_1',live=False,updated=stamp,paused=controls['stopped'](),
+                markets=markets,comparison=summary)
+
+
 class BridgeHandler(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
@@ -405,6 +490,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     if any(v is not None and type(v) not in (int,float) for v in cell.values()) or r['venue'] not in ('Coinbase','Kraken'):raise ValueError()
                     out['markets'][symbol]=dict(cell,venue=r['venue'])
                 body=json.dumps(out,allow_nan=False).encode()
+            except Exception:
+                return self.reply(503)
+            return self.reply(200,body,'application/json')
+        if path == '/api/rapid':
+            try:
+                body=json.dumps(rapid_scorecard(),allow_nan=False).encode()
             except Exception:
                 return self.reply(503)
             return self.reply(200,body,'application/json')
