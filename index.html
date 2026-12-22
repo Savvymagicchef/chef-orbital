@@ -836,6 +836,40 @@ body.radar-home #ccc-cockpit .ship #commandDrawer:has(.screen:not([hidden])) {
 #rfPanel .rfUp,#rfStrip .rfUp {color:#72f5ce}
 #rfPanel .rfDown,#rfStrip .rfDown {color:#ff9daf}
 @media(max-width:370px){#rfPanel {padding:12px;font-size:11px}#rfLaunch {padding:5px;gap:3px}#rfStrip b{font-size:11px}#rfPanel article{padding:9px}}
+/* Extend only the decorative layer. Keep the dock inside the touch-safe area. */
+html { background: #020617 var(--chef-wall,none) center top / 100% var(--chef-h,100lvh) repeat-y; overscroll-behavior:none }
+body { background: transparent; overscroll-behavior:none }
+#orbitalSky {
+  inset:0 0 auto; height:calc(100vh + 96px);
+  height:calc(max(100dvh,100lvh) + 96px + env(safe-area-inset-bottom,0px));
+}
+#ccc-cockpit #chefBrainCard {
+  flex:none; display:grid;gap:7px;padding:10px 11px;color:#c6d7f1;letter-spacing:0;font:500 11px/1.3 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;border:1px solid #b18bf278;border-radius:18px;
+  background:radial-gradient(ellipse at top left,#49378088,transparent 67%),linear-gradient(125deg,#152542dd,#091327ec);
+  box-shadow:inset 0 1px 1px #ffffff29,0 6px 16px #03082044
+}
+#chefBrainCard .cbTop {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px}
+#chefBrainCard strong {font-size:14px;letter-spacing:-.4px;color:#f1e4ff}
+#chefBrainCard #cbState {color:#87f5d1}
+#chefBrainCard #cbState[data-warn] {color:#ffe0a5}
+#chefBrainCard .cbCoins {display:flex;gap:3px}
+#ccc-cockpit #chefBrainCard button {padding:6px 8px;min-height:32px;font:700 11px system-ui,sans-serif;cursor:pointer;border-radius:10px;color:#cbdbf2;background:#0c152c99;border:1px solid #abc8ff26}
+#ccc-cockpit #chefBrainCard button[aria-pressed=true]{background:#73d4ff2b;color:#9af6ff;border-color:#6bdfff93}
+#chefBrainCard .cbNumbers {display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+#chefBrainCard .cbNumbers span {background:#050a1d99;padding:6px 0;border-radius:10px;font-size:10px}
+#chefBrainCard .cbNumbers b {display:block;color:#e3f3ff;font-size:15px;font-weight:650;margin-top:2px}
+#chefBrainCard .cbNumbers #cbZ {color:#8eeaff}
+#chefBrainCard .cbNumbers #cbKelly {color:#d5b3ff}
+#ccc-cockpit #macScan {flex:none;gap:7px}
+#ccc-cockpit #scanCards .scanCard {gap:4px;padding:8px 10px}
+#ccc-cockpit .ship #commandDrawer:has(#macScan:not([hidden])) .footnote {display:none}
+@media(max-width:370px){
+ #ccc-cockpit #chefBrainCard {padding:8px;font-size:10px}
+ #ccc-cockpit #chefBrainCard button {padding:5px}
+ #chefBrainCard .cbNumbers b {font-size:13px}
+ #chefBrainCard strong {font-size:13px}
+}
 </style></head>
 <body>
 <canvas id="orbitalSky" aria-hidden="true"></canvas>
@@ -1370,6 +1404,15 @@ body.radar-home #ccc-cockpit .ship #commandDrawer:has(.screen:not([hidden])) {
     }
     ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
     skyCanvas.dataset.ready='true';
+    // A low-resolution copy covers the root if standalone WebKit clips fixed layers on resume.
+    const wall=doc.createElement('canvas');
+    wall.width=Math.min(420,sw);wall.height=Math.round(wall.width*sh/sw);
+    const back=wall.getContext('2d');
+    if(back){
+      back.drawImage(skyCanvas,0,0,wall.width,wall.height);
+      doc.documentElement.style.setProperty('--chef-h',h+'px');
+      doc.documentElement.style.setProperty('--chef-wall','url("'+wall.toDataURL('image/jpeg',.88)+'")');
+    }
   }
 
   function blendStation(ctx, slices) {
@@ -1436,6 +1479,8 @@ body.radar-home #ccc-cockpit .ship #commandDrawer:has(.screen:not([hidden])) {
   reduced.addEventListener('change', event => { paused = event.matches; sync(); });
   doc.addEventListener('visibilitychange', () => { updateCalendar(); sync(); });
   root.addEventListener('resize', resize);
+  root.visualViewport?.addEventListener('resize',paintSky);
+  root.addEventListener('pageshow',paintSky);
   root.addEventListener('pagehide', () => { root.cancelAnimationFrame(request); request = 0; previous = null; });
   root.addEventListener('pageshow', () => { updateCalendar(); sync(); });
   if (typeof root.ResizeObserver === 'function') {
@@ -1851,6 +1896,21 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 </section>
 <div id="macScan" hidden>
 <div class="scanLine"><b>M15 · DRY RUN</b><span id="scanCount">Connecting…</span></div>
+<section id="chefBrainCard" aria-label="Mathematician Brain">
+  <div class="cbTop"><strong>Mathematician Brain</strong><span id="cbState">Syncing</span></div>
+  <div class="cbTop"><div class="cbCoins" role="group" aria-label="Brain market">
+    <button type="button" data-brain-coin="XRP" aria-pressed="true">XRP</button>
+    <button type="button" data-brain-coin="DOGE" aria-pressed="false">DOGE</button>
+    <button type="button" data-brain-coin="XLM" aria-pressed="false">XLM</button>
+  </div><span id="cbOpen">Open · —</span></div>
+  <div class="cbNumbers">
+    <span>Entropy<b id="cbEntropy">—</b></span>
+    <span>Kalman Z<b id="cbZ">—</b></span>
+    <span>Bayes win<b id="cbWin">—</b></span>
+    <span>¼ Kelly<b id="cbKelly">—</b></span>
+  </div>
+  <div class="cbTop"><span id="cbCount">3m probes · —</span><span id="cbSpread">Coinbase spread —</span></div>
+</section>
 <div id="scanCards"></div>
 <div class="scanInfo">1.5 × ATR stop · 3R target · One per symbol<br>Signals use public candles. No broker orders.</div>
 <button type="button" class="switchView" id="toRadar">Back to XRP · 8R / 6R</button>
@@ -2188,12 +2248,12 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   const brain=mode.value==='brain';
   q('#brainPanel').hidden=!brain;
   q('.screen').hidden=scan||sweep||brain;
-  if(brain)updateBrain(price,mac,trial);
+  if(brain||scan)updateBrain(price,mac,trial);
   q('#sweepPanel').hidden=!sweep;
   q('#radarLinks').hidden=preview;
-  if(sweep) updateSweep();
+  if(sweep||scan) updateSweep();
   q('.controls').hidden=!preview;
-  if(scan) updateScan();
+  if(scan){updateScan();drawCard();cardQuote()}
   const d=trial&&fresh(trial.at,trial.state==='WATCHING'?45000:15000)?trial:null;
   const portfolio=fresh(mac?.at,45000)&&fresh(mac?.v64?.at,60000)?mac:null;
   const v=portfolio?.xrp?.vol,vol=fresh(v?.t,900000)&&Number.isFinite(v.ewma)?(100*v.ewma).toFixed(2)+'%':null;
@@ -2293,7 +2353,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
      if(!swValid(data)||(swData&&data.updated<swData.updated))throw Error();
      swData=data;swError=false;
    }catch{swError=true}
-   finally{clearTimeout(timeout);sweepFetched=Date.now();sweepPending=false;swDraw()}
+   finally{clearTimeout(timeout);sweepFetched=Date.now();sweepPending=false;swDraw();drawCard()}
  }
  q('#toSweep').onclick=()=>{mode.value='sweep';mode.onchange()};
  q('#sweepBack').onclick=()=>{mode.value='paper';mode.onchange()};
@@ -2311,6 +2371,52 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
  });
  const bnFeeds=['Scanner','Sweep','V6.4 link','Liquid bid','XRP 8/6','XRP vol'].map(l=>{
    const row=document.createElement('span'),v=document.createElement('b');row.append(l,v);bn('Links').append(row);return v;
+ });
+ // Display the same venue-specific observation model as Brain. No sizing or order controls.
+ const cb=id=>q('#cb'+id),cbCoins=[...ship.querySelectorAll('[data-brain-coin]')];
+ let cbCoin='XRP',cbQuote=null,cbNext=0,cbRequest;
+ function drawCard(){
+   const good=bnData&&!bnFail&&fresh(bnData.updated,20000);
+   const m=good&&fresh(bnData.scannerAt,45000)&&bnData.markets?.[cbCoin+'USD'];
+   const valid=m&&m.bar===Math.floor(Date.now()/900000)*900000&&['Kraken','Coinbase'].includes(m.venue);
+   const fmt=(val,pct=false)=>valid&&Number.isFinite(val)?(pct?(val*100).toFixed(1)+'%':val.toFixed(2)):'—';
+   set(cb('State'),!good?'Awaiting feed':bnData.killed===true?'Paper paused':bnData.killed===false?'Paper · observing':'Status unknown');
+   cb('State').toggleAttribute('data-warn',!good||bnData.killed!==false);
+   set(cb('Entropy'),fmt(m?.entropy));set(cb('Z'),fmt(m?.z));
+   set(cb('Win'),fmt(m?.posterior,true));set(cb('Kelly'),fmt(m?.quarterKelly,true));
+   set(cb('Count'),valid?m.venue+' · '+m.count+' probes (3m)':'3m probes · —');
+   const sc=good&&bnData.scalp;
+   const scalps=sc&&!sc.faults&&fresh(sc.updated,20000)&&Number.isInteger(sc.open)?sc.open:'—';
+   const sweeps=swData&&!swError&&fresh(swData.updated,45000)&&Object.values(swData.summary).every(r=>r.current)
+     ?swNames.reduce((n,k)=>n+swData.summary[k+'USD'].open,0):'—';
+   set(cb('Open'),'Open · Sweeps '+sweeps+' / Scalps '+scalps);
+   const recent=cbQuote?.coin===cbCoin&&fresh(cbQuote.time,15000);
+   set(cb('Spread'),'Coinbase spread '+(recent?cbQuote.pips.toFixed(2)+'p':'—'));
+ }
+ async function cardQuote(){
+   if(document.hidden||drawer.hidden||mode.value!=='scan'||location.hostname.endsWith('.github.io'))return;
+   if(cbRequest||Date.now()<cbNext)return;
+   const coin=cbCoin,req=new AbortController();cbRequest=req;
+   const timeout=setTimeout(()=>req.abort(),4000);
+   try{
+     const resp=await fetch('https://api.exchange.coinbase.com/products/'+coin+'-USD/book?level=1',
+       {cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:req.signal});
+     if(!resp.ok)throw Error();
+     const r=await resp.json(),bid=Number(r.bids[0][0]),ask=Number(r.asks[0][0]);
+     const time=Date.parse(String(r.time).replace(/(\.\d{3})\d+Z$/,'$1Z'));
+     if(r.auction_mode!==false||!(0<bid&&bid<ask&&Number.isFinite(ask))||!fresh(time,15000))throw Error();
+     if(cbRequest===req)cbQuote={coin,time,pips:(ask-bid)*10000};
+   }catch{if(cbRequest===req)cbQuote=null}
+   finally{
+     clearTimeout(timeout);
+     if(cbRequest===req){cbNext=Date.now()+10000;cbRequest=null;drawCard()}
+   }
+ }
+ cbCoins.forEach(btn=>btn.onclick=()=>{
+   if(cbCoin===btn.dataset.brainCoin)return;
+   cbCoin=btn.dataset.brainCoin;
+   cbCoins.forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));
+   cbRequest?.abort();cbRequest=null;cbNext=0;cbQuote=null;drawCard();cardQuote();
  });
  function bnDraw(){
    const d=bnData,ok=d&&!bnFail&&fresh(d.updated,20000);
@@ -2366,7 +2472,7 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
     if(d.mode!=='CHEF_BRAIN_1'||d.liveOrders!==false||!Number.isSafeInteger(d.updated)||d.updated>Date.now()+5000||d.updated<(bnData?.updated||0))throw Error();
     bnData=d;bnFail=false;
    }catch{bnFail=true}
-   finally{clearTimeout(timer);bnNext=Date.now()+4800;bnBusy=false;bnDraw()}
+   finally{clearTimeout(timer);bnNext=Date.now()+4800;bnBusy=false;bnDraw();drawCard()}
  }
  q('#toBrain').onclick=()=>{mode.value='brain';mode.onchange()};
  bn('Return').onclick=()=>{mode.value='paper';mode.onchange()};
