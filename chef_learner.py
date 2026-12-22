@@ -339,6 +339,20 @@ def shannon_entropy(closes, bins=5):
     max_ent = math.log(bins, 2)
     return round(ent / max_ent, 3) if max_ent > 0 else 0.5
 
+def classify_liquidity_path(bars):
+    if not bars or len(bars) < 40:
+        return "UNKNOWN"
+    r_slice = bars[-21:-1]
+    c1 = bars[-1]
+    r_hi = max(b["high"] for b in r_slice)
+    r_lo = min(b["low"] for b in r_slice)
+    if c1["high"] > r_hi:
+        return "EXT_HIGH:SWEEP_RECLAIM" if c1["close"] < r_hi else "EXT_HIGH:CLOSE_BEYOND"
+    if c1["low"] < r_lo:
+        return "EXT_LOW:SWEEP_RECLAIM" if c1["close"] > r_lo else "EXT_LOW:CLOSE_BEYOND"
+    mid = (r_hi + r_lo) / 2.0
+    return "INT_HIGH:INSIDE" if c1["close"] >= mid else "INT_LOW:INSIDE"
+
 def extract_features(snap):
     adx = float(snap.get("adx14", 22.0))
     atr_ratio = float(snap.get("atrRatio", 1.0))
