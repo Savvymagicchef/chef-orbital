@@ -881,6 +881,7 @@ body { background: transparent; overscroll-behavior:none }
     padding-bottom: env(safe-area-inset-bottom, 20px) !important;
   }
 </style>
+<meta name="theme-color" content="#050814">
 </head>
 <body>
 <canvas id="orbitalSky" aria-hidden="true"></canvas>
@@ -3130,30 +3131,35 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
 })();
 </script>
 
+
+
+
+</body>
+
+<canvas id="chefCosmicCanvas" style="position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:1;"></canvas>
 <script>
 (function() {
+  // 1. Live Liquidity Path Bar inside Mathematician Brain card
   async function attachLiveLiquidityPath() {
     try {
-      var res = await fetch("/api/brain");
-      if (!res.ok) return;
-      var b = await res.json();
+      var res = await fetch("/api/brain?t=" + Date.now());
+      var b = res.ok ? await res.json() : {};
       var syms = b.symbols || {};
 
-      // Find the footer row containing "Coinbase spread" inside Mathematician Brain
-      var targetRow = Array.from(document.querySelectorAll("div, span, p")).find(function(el) {
-        return el.children.length <= 3 && (el.textContent || "").indexOf("Coinbase spread") !== -1;
+      var leaf = Array.from(document.querySelectorAll("div, span, p")).find(function(el) {
+        return el.children.length === 0 && (el.textContent || "").indexOf("Coinbase spread") !== -1;
       });
+      var targetRow = leaf ? leaf.parentElement : null;
       if (!targetRow) return;
 
       var badge = document.getElementById("chefLivePathBadge");
       if (!badge) {
         badge = document.createElement("div");
         badge.id = "chefLivePathBadge";
-        badge.style.cssText = "width:100%;margin-top:6px;padding-top:5px;border-top:1px solid rgba(192,132,252,0.25);font-size:10px;font-weight:800;color:#c084fc;display:flex;justify-content:space-between;align-items:center;";
+        badge.style.cssText = "width:100%;margin-top:6px;padding-top:5px;border-top:1px solid rgba(192,132,252,0.28);font-size:10px;font-weight:800;color:#c084fc;display:flex;justify-content:space-between;align-items:center;";
         targetRow.parentNode.insertBefore(badge, targetRow.nextSibling);
       }
 
-      // Detect selected XRP / DOGE / XLM tab
       var activeTab = Array.from(document.querySelectorAll("button")).find(function(btn) {
         var txt = (btn.textContent || "").trim();
         if (txt !== "XRP" && txt !== "DOGE" && txt !== "XLM") return false;
@@ -3162,16 +3168,101 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
       });
       var sym = activeTab ? (activeTab.textContent.trim() + "USD") : "XRPUSD";
       var info = syms[sym] || syms["XRPUSD"] || syms["DOGEUSD"] || {};
-      var pathVal = info.liquidityPath || "SCANNING (RESTART BOT TO SYNC)";
-
-      badge.innerHTML = "<span>💧 LIQUIDITY PATH (" + sym.replace("USD","") + ")</span><span style=\"color:#38bdf8;\">" + pathVal + "</span>";
+      badge.innerHTML = "<span>💧 LIQUIDITY PATH (" + sym.replace("USD","") + ")</span><span style=\"color:#38bdf8;\">" + (info.liquidityPath || "SCANNING") + "</span>";
     } catch (_) {}
   }
   setInterval(attachLiveLiquidityPath, 2000);
-  setTimeout(attachLiveLiquidityPath, 400);
+  setTimeout(attachLiveLiquidityPath, 300);
+
+  // 2. Drifting Ringed Planets + 3-Hour Meteor Showers
+  var canvas = document.getElementById("chefCosmicCanvas");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0;
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  var planets = [
+    { x: 0.14, y: 0.16, r: 22, c1: "#38bdf8", c2: "#0f172a", glow: "rgba(56,189,248,0.25)", ring: true,  vx: 0.00002, vy: 0.00001 },
+    { x: 0.85, y: 0.25, r: 16, c1: "#c084fc", c2: "#1e1b4b", glow: "rgba(192,132,252,0.25)", ring: false, vx: -0.000015, vy: 0.00001 },
+    { x: 0.18, y: 0.78, r: 26, c1: "#fb923c", c2: "#1c1917", glow: "rgba(251,146,60,0.22)", ring: true,  vx: 0.000015, vy: -0.00001 },
+    { x: 0.86, y: 0.80, r: 13, c1: "#34d399", c2: "#064e3b", glow: "rgba(52,211,153,0.22)", ring: false, vx: -0.00002, vy: -0.00001 }
+  ];
+  var meteors = [];
+  var showerUntil = Date.now() + 8000;
+  var lastBlock = -1;
+
+  function spawnMeteor(heavy) {
+    var ang = (Math.PI * 0.68) + (Math.random() - 0.5) * 0.14;
+    var spd = heavy ? (9 + Math.random() * 6) : (6 + Math.random() * 4);
+    meteors.push({ x: Math.random() * W * 1.2, y: -20, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, len: heavy ? 110 : 65, a: 0.95, hue: Math.random() > 0.4 ? "#7dd3fc" : "#e9d5ff" });
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    var now = Date.now(), d = new Date(now), blk = Math.floor(d.getHours() / 3);
+    if (d.getHours() % 3 === 0 && d.getMinutes() === 0 && d.getSeconds() < 45 && lastBlock !== blk) { lastBlock = blk; showerUntil = now + 45000; }
+    var inShower = now < showerUntil;
+
+    planets.forEach(function(p) {
+      p.x = (p.x + p.vx + 1) % 1; p.y = (p.y + p.vy + 1) % 1;
+      var px = p.x * W, py = p.y * H;
+      var halo = ctx.createRadialGradient(px, py, p.r*0.4, px, py, p.r*2.4);
+      halo.addColorStop(0, p.glow); halo.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(px, py, p.r*2.4, 0, Math.PI*2); ctx.fill();
+      var g = ctx.createRadialGradient(px - p.r*0.35, py - p.r*0.35, p.r*0.15, px, py, p.r);
+      g.addColorStop(0, p.c1); g.addColorStop(1, p.c2);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI*2); ctx.fill();
+      if (p.ring) {
+        ctx.save(); ctx.translate(px, py); ctx.rotate(-0.35);
+        ctx.strokeStyle = "rgba(226,232,240,0.35)"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(0, 0, p.r*1.85, p.r*0.48, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+      }
+    });
+
+    if (inShower ? Math.random() < 0.30 : Math.random() < 0.015) spawnMeteor(inShower);
+    for (var i = meteors.length - 1; i >= 0; i--) {
+      var m = meteors[i]; m.x += m.vx; m.y += m.vy; m.a -= 0.012;
+      var mag = Math.hypot(m.vx, m.vy), tx = m.x - (m.vx/mag)*m.len, ty = m.y - (m.vy/mag)*m.len;
+      var st = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      st.addColorStop(0, "rgba(255,255,255," + Math.max(0, m.a).toFixed(2) + ")");
+      st.addColorStop(0.3, m.hue); st.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.strokeStyle = st; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+      if (m.a <= 0 || m.y > H + 100 || m.x < -100) meteors.splice(i, 1);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
 </script>
-</body>
+
+<style id="chefFullBleedFix">
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    background-color: #050814 !important;
+    background-image:
+      radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.18), transparent 42%),
+      radial-gradient(circle at 82% 28%, rgba(192, 132, 252, 0.18), transparent 45%),
+      radial-gradient(circle at 50% 88%, rgba(30, 58, 138, 0.28), transparent 55%),
+      linear-gradient(180deg, #040711 0%, #070d1f 50%, #040711 100%) !important;
+    background-size: cover !important;
+    background-attachment: fixed !important;
+    overflow-x: hidden !important;
+  }
+  body {
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+</style>
 </html>
-
-
