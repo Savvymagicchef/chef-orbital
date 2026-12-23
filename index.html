@@ -870,7 +870,18 @@ body { background: transparent; overscroll-behavior:none }
  #chefBrainCard .cbNumbers b {font-size:13px}
  #chefBrainCard strong {font-size:13px}
 }
-</style></head>
+</style><style id="chefViewportFillFix">
+  html, body {
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+    padding-bottom: env(safe-area-inset-bottom, 20px) !important;
+  }
+</style>
+</head>
 <body>
 <canvas id="orbitalSky" aria-hidden="true"></canvas>
 
