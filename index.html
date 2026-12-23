@@ -3118,6 +3118,48 @@ document.addEventListener('DOMContentLoaded', reportDeckAudio);
   route();
 })();
 </script>
+
+<script>
+(function() {
+  async function attachLiveLiquidityPath() {
+    try {
+      var res = await fetch("/api/brain");
+      if (!res.ok) return;
+      var b = await res.json();
+      var syms = b.symbols || {};
+
+      // Find the footer row containing "Coinbase spread" inside Mathematician Brain
+      var targetRow = Array.from(document.querySelectorAll("div, span, p")).find(function(el) {
+        return el.children.length <= 3 && (el.textContent || "").indexOf("Coinbase spread") !== -1;
+      });
+      if (!targetRow) return;
+
+      var badge = document.getElementById("chefLivePathBadge");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.id = "chefLivePathBadge";
+        badge.style.cssText = "width:100%;margin-top:6px;padding-top:5px;border-top:1px solid rgba(192,132,252,0.25);font-size:10px;font-weight:800;color:#c084fc;display:flex;justify-content:space-between;align-items:center;";
+        targetRow.parentNode.insertBefore(badge, targetRow.nextSibling);
+      }
+
+      // Detect selected XRP / DOGE / XLM tab
+      var activeTab = Array.from(document.querySelectorAll("button")).find(function(btn) {
+        var txt = (btn.textContent || "").trim();
+        if (txt !== "XRP" && txt !== "DOGE" && txt !== "XLM") return false;
+        var bg = getComputedStyle(btn).backgroundColor;
+        return bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
+      });
+      var sym = activeTab ? (activeTab.textContent.trim() + "USD") : "XRPUSD";
+      var info = syms[sym] || syms["XRPUSD"] || syms["DOGEUSD"] || {};
+      var pathVal = info.liquidityPath || "SCANNING (RESTART BOT TO SYNC)";
+
+      badge.innerHTML = "<span>💧 LIQUIDITY PATH (" + sym.replace("USD","") + ")</span><span style=\"color:#38bdf8;\">" + pathVal + "</span>";
+    } catch (_) {}
+  }
+  setInterval(attachLiveLiquidityPath, 2000);
+  setTimeout(attachLiveLiquidityPath, 400);
+})();
+</script>
 </body>
 </html>
 
